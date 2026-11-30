@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Transfer Black — Web exprés
 
-## Getting Started
+Web liviana que abre el QR de Transfer Black: el pasajero pide un viaje desde el navegador, sin
+descargar la app. Next.js 16 (App Router) + Tailwind 4. Consume el backend `Facu-18/Transfer-Black`
+(contrato en `/docs` del backend desplegado).
 
-First, run the development server:
+## Entorno
+
+Copiá `.env.example` a `.env.local` y completá:
+
+| Variable | Qué es |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | Origen del backend, sin `/api/v1` ni barra final. |
+| `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Key de navegador de Google Maps JS, restringida por dominio. Solo dibuja el mapa. |
+
+El backend tiene que aceptar el origen de la web: se configura con `EXPRESS_WEB_URL` en el backend.
+
+## Comandos
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run dev          # http://localhost:3000
+npm run dev:https    # HTTPS con certificado propio: la geolocalización exige contexto seguro
+npm run typecheck
+npm run lint
+npm test             # vitest: cliente HTTP, sesión y geolocalización
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Paso 1: punto de retiro (`/`, la URL del QR)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Si el permiso de ubicación ya está dado, ubica directo. Si no, primero explica para qué se usa.
+- La dirección sale de `GET /express/places/reverse` (público). Fuera de la provincia responde
+  `OUT_OF_COVERAGE`: "Todavía no llegamos a tu zona".
+- El pin queda fijo en el centro y se mueve el mapa debajo. La búsqueda manual usa
+  `/express/places/autocomplete` y `/express/places/details/:placeId`, con un `session_token` por
+  búsqueda. Las tres rutas comparten 20 pedidos por minuto por IP, por eso la búsqueda espera 400 ms
+  y arranca desde 3 letras.
+- Más de 100 m de error de GPS: aviso para confirmar el pin.
+- El punto elegido queda en `sessionStorage` (`tb-express:pickup`) para el paso siguiente.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Sesión exprés
 
-## Learn More
+`lib/session/express-session.ts`: el access token vive solo en memoria y el refresh en
+`localStorage`, así la sesión sobrevive a una recarga. La renovación (`POST /auth/refresh`) es una
+sola a la vez, también entre pestañas (Web Locks), porque el refresh rota en cada uso.
 
-To learn more about Next.js, take a look at the following resources:
+## A tener en cuenta
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- El backend está en Render Free: la primera consulta puede tardar ~1 minuto (timeout de 60 s).
+- `Retry-After` no se puede leer por CORS: el tiempo de espera sale de `details.retry_after_seconds`.
