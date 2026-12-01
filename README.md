@@ -123,6 +123,21 @@ npm run build
 - **Pestaña cerrada:** el viaje en curso queda en `localStorage`; abrir de nuevo el QR (`/`) o el
   paso 3 lleva a ese viaje (`ActiveTripGate`).
 
+## Paso 5: llegada a destino (`/viaje/{tripId}` con el viaje `completed`)
+
+- **Calificación:** 1 a 5 estrellas con comentario opcional (`POST /rides/:id/ratings`). No se pide
+  si el detalle ya trae `rating`; un `RATING_ALREADY_EXISTS` se da por hecho.
+- **Recibo:** total (`final_fare`, o la estimada) y forma de pago; "Ver" abre el desglose
+  (`fare_breakdown`), servicio, origen, destino, chofer, vehículo y fecha, con "Comprobante no válido
+  como factura".
+- **Reclamos y sugerencias:** si el backend tiene `COMPLAINTS_URL` (`complaints_url` del detalle) abre
+  ese formulario; si no, se cargan acá y van por `POST /rides/:id/feedback` (hasta 5 por viaje).
+- **Creá tu clave (opcional):** `POST /express/convert`. El mail se precarga de `GET /users/me`; si ya
+  está verificado (cuenta creada con el código por mail) no se puede cambiar. Misma regla de clave
+  que el registro de la app. Después, "Descargar la App" según el sistema operativo:
+  `NEXT_PUBLIC_PLAY_STORE_URL` (por defecto `com.transferblack.passenger`) y
+  `NEXT_PUBLIC_APP_STORE_URL` (sin valor, en iPhone no se ofrece el link).
+
 ## Medios de pago
 
 Mercado Pago, **Tarjeta** y Efectivo. Tarjeta va por el mismo checkout de Mercado Pago

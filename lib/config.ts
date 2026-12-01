@@ -45,6 +45,22 @@ export function supportLines(): SupportLine[] {
     });
 }
 
+/** App del pasajero en Play Store (paquete `com.transferblack.passenger`). */
+export function playStoreUrl(): string {
+  return (
+    process.env.NEXT_PUBLIC_PLAY_STORE_URL ||
+    'https://play.google.com/store/apps/details?id=com.transferblack.passenger'
+  );
+}
+
+/**
+ * App del pasajero en App Store. El link lleva un id numerico que solo da App
+ * Store Connect: sin `NEXT_PUBLIC_APP_STORE_URL`, en iPhone no se ofrece descarga.
+ */
+export function appStoreUrl(): string | null {
+  return process.env.NEXT_PUBLIC_APP_STORE_URL || null;
+}
+
 /** Key de navegador de Google Maps JS, restringida por dominio. */
 export function googleMapsKey(): string {
   return process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';

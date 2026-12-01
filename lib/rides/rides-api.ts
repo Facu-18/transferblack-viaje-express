@@ -136,6 +136,19 @@ interface TripDetailDto {
   estimated_fare: string | null;
   cancellation_reason_code: string | null;
   boarding_pin?: string | null;
+  final_fare?: string | null;
+  finished_at?: string | null;
+  rating?: { rating: number; created_at: string } | null;
+  fare_breakdown?: {
+    base: string;
+    distance: string;
+    time: string;
+    discount: string;
+    fees: string;
+    total: string;
+  } | null;
+  service_type?: { name: string } | null;
+  complaints_url?: string | null;
   pickup: TripPointDto | null;
   dropoff: TripPointDto | null;
   driver: {
@@ -173,6 +186,15 @@ export interface TripDetail {
   cancellationReason: string | null;
   /** PIN que el pasajero le dice al chofer al subir; un viaje expres siempre lo tiene. */
   boardingPin: string | null;
+  /** Lo que se liquido al completar el viaje (puede diferir de la estimada). */
+  finalFare: string | null;
+  finishedAt: string | null;
+  /** Estrellas que dejo el pasajero; `null` mientras no califico. */
+  rating: number | null;
+  fareBreakdown: { base: string; distance: string; time: string; discount: string; fees: string; total: string } | null;
+  serviceName: string | null;
+  /** Formulario de "Registro de reclamos y sugerencias" (`COMPLAINTS_URL`); `null` si no hay. */
+  complaintsUrl: string | null;
   pickup: (LatLng & { address: string }) | null;
   dropoff: (LatLng & { address: string }) | null;
   driver: TripDriver | null;
@@ -215,6 +237,12 @@ export async function getTrip(tripId: string, signal?: AbortSignal): Promise<Tri
     estimatedFare: dto.estimated_fare,
     cancellationReason: dto.cancellation_reason_code,
     boardingPin: dto.boarding_pin ?? null,
+    finalFare: dto.final_fare ?? null,
+    finishedAt: dto.finished_at ?? null,
+    rating: dto.rating?.rating ?? null,
+    fareBreakdown: dto.fare_breakdown ?? null,
+    serviceName: dto.service_type?.name ?? null,
+    complaintsUrl: dto.complaints_url ?? null,
     pickup: toPoint(dto.pickup),
     dropoff: toPoint(dto.dropoff),
     driver,
