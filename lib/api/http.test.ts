@@ -77,6 +77,18 @@ describe('apiRequest', () => {
     await expect(apiRequest('/x')).rejects.toMatchObject({ retryAfterSeconds: 7 });
   });
 
+  it('con envelope: false devuelve el cuerpo sin desenvolver (respuestas del chat)', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(201, { id: 'm-1', content: 'hola' }));
+
+    await expect(apiRequest('/x', { envelope: false })).resolves.toEqual({ id: 'm-1', content: 'hola' });
+  });
+
+  it('entiende un error sin sobre ({ code, message }), como el 429 del chat', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(429, { code: 'RATE_LIMIT_EXCEEDED', message: 'x' }));
+
+    await expect(apiRequest('/x')).rejects.toMatchObject({ status: 429, code: 'RATE_LIMIT_EXCEEDED' });
+  });
+
   it('sin respuesta lanza NETWORK_ERROR', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
 

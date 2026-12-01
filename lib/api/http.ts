@@ -51,6 +51,11 @@ export interface ApiRequestOptions {
   token?: string | null;
   /** Encabezados extra, por ejemplo `Idempotency-Key`. */
   headers?: Record<string, string>;
+  /**
+   * `false`: devuelve el cuerpo tal cual. Algunas rutas (el chat) no usan el
+   * sobre `{ data }` en todas sus respuestas.
+   */
+  envelope?: boolean;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -118,6 +123,9 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   if (!response.ok) {
     throw toApiError(response, payload);
   }
+  if (options.envelope === false) {
+    return payload as T;
+  }
   return (isRecord(payload) ? payload.data : undefined) as T;
 }
 
@@ -134,7 +142,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function toApiError(response: Response, payload: unknown): ApiRequestError {
-  const error = isRecord(payload) && isRecord(payload.error) ? payload.error : {};
+  // Sobre comun `{ error: {...} }`; algunas respuestas (el 429 del chat) vienen sin sobre.
+  const error = isRecord(payload) && isRecord(payload.error) ? payload.error : isRecord(payload) ? payload : {};
   const details = error.details;
 
   // `Retry-After` no es un encabezado que CORS deje leer por defecto, asi que

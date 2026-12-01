@@ -101,6 +101,34 @@ npm run build
   (`no_driver_found`) ofrece volver a pedir. El seguimiento en vivo (socket, mapa del chofer) es
   del ticket siguiente.
 
+## Paso 4: seguimiento en vivo (`/viaje/{tripId}` con chofer)
+
+- **Tiempo real:** Socket.IO con el token exprés en `auth.token`. `ride:join` (sala `ride:<tripId>`)
+  se manda en cada `connect` porque las salas se pierden al reconectar. `trip:status_changed` y
+  `ride:joined` releen `GET /rides/:id` (REST es la verdad); `driver:location` mueve el auto.
+  Con token vencido (`INVALID_TOKEN`) se renueva y reconecta. Respaldo REST cada 15 s conectado y
+  8 s sin conexión, y al volver a la pestaña.
+- **Estados:** asignado y en camino (tiempo y distancia de `GET /rides/:id/driver-route` cada 30 s;
+  sin ruta, estimación en línea recta como la app), llegó, en viaje y finalizado. El **PIN de
+  abordaje** se ve hasta que empieza el viaje.
+- **Chofer:** nombre, ★ promedio y cantidad de **calificaciones** (`rating_count`; el backend no
+  expone la cantidad de viajes), vehículo, color y patente.
+- **Chat:** `/trips/:tripId/messages` (respuestas sin sobre `{ data }`) + `chat.join` (sala
+  `ride_<tripId>`, con ack). Sin ack o sin socket, polling cada 5 s.
+- **SOS / Soporte VIP:** confirmación previa y `POST /rides/:id/sos` con un `clientEventId` (reintentar
+  no duplica) y la ubicación solo si el permiso ya estaba dado. Muestra las líneas de WhatsApp de
+  soporte (`NEXT_PUBLIC_SUPPORT_WHATSAPP`, números internacionales separados por coma; por defecto
+  las dos líneas de atención de la app) y el 911. El backend no expone un contacto propio.
+- **Cancelar:** `cancellation-preview` (penalidad y `refund_mode`) antes de `POST /rides/:id/cancel`.
+- **Pestaña cerrada:** el viaje en curso queda en `localStorage`; abrir de nuevo el QR (`/`) o el
+  paso 3 lleva a ese viaje (`ActiveTripGate`).
+
+## Medios de pago
+
+Mercado Pago, **Tarjeta** y Efectivo. Tarjeta va por el mismo checkout de Mercado Pago
+(`account_money`; el backend acepta crédito, débito y prepaga ahí): comparte la `Idempotency-Key`
+con Mercado Pago, así que alternar entre los dos nunca crea dos pagos.
+
 ## Sesión exprés
 
 `lib/session/express-session.ts`: el access token vive solo en memoria y el refresh en
