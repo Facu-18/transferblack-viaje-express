@@ -108,9 +108,16 @@ npm run build
   `ride:joined` releen `GET /rides/:id` (REST es la verdad); `driver:location` mueve el auto.
   Con token vencido (`INVALID_TOKEN`) se renueva y reconecta. Respaldo REST cada 15 s conectado y
   8 s sin conexión, y al volver a la pestaña.
-- **Estados:** asignado y en camino (tiempo y distancia de `GET /rides/:id/driver-route` cada 30 s;
-  sin ruta, estimación en línea recta como la app), llegó, en viaje y finalizado. El **PIN de
-  abordaje** se ve hasta que empieza el viaje.
+- **Estados:** asignado y en camino, llegó, en viaje y finalizado. El **PIN de abordaje** se ve hasta
+  que empieza el viaje, y **Cancelar** se ofrece solo antes de que arranque (el backend lo permitiría
+  en curso con cobro parcial; desde la web no).
+- **Ruta y tiempo:** `GET /rides/:id/driver-route` (a la partida y, ya en viaje, al destino) se pide
+  al cambiar de tramo, al llegar la primera ubicación y cada 30 s. La ruta por calle (`polyline` o
+  `geometry`) se dibuja recortada desde el auto, y el tiempo y la distancia son la parte que falta de
+  esa ruta, como en la app. Sin ruta, estimación en línea recta.
+- **Auto fluido:** entre ubicaciones (llegan cada ~3 s) el auto se desliza durante 3 s y gira hacia
+  donde va (`useAnimatedPosition`, igual que `useAnimatedCoordinate` de la app). Un salto de más de
+  1 km (GPS o reconexión) se mueve sin animar.
 - **Chofer:** nombre, ★ promedio y cantidad de **calificaciones** (`rating_count`; el backend no
   expone la cantidad de viajes), vehículo, color y patente.
 - **Chat:** `/trips/:tripId/messages` (respuestas sin sobre `{ data }`) + `chat.join` (sala

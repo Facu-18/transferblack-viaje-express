@@ -19,6 +19,15 @@ export function liveTripPhase(status: TripStatus): LiveTripPhase | null {
   }
 }
 
+/**
+ * Cancelar se ofrece solo antes de que arranque el viaje. El backend permite
+ * cancelar en curso (con cobro parcial), pero desde la web no se ofrece: con el
+ * pasajero arriba del auto, se resuelve con el chofer o con soporte.
+ */
+export function canPassengerCancel(status: TripStatus): boolean {
+  return status === 'assigned' || status === 'driver_arriving' || status === 'driver_arrived';
+}
+
 /** El PIN de abordaje se ve desde que hay chofer hasta que empieza el viaje. */
 export function showsBoardingPin(status: TripStatus, pin: string | null): boolean {
   return Boolean(pin) && (status === 'assigned' || status === 'driver_arriving' || status === 'driver_arrived');

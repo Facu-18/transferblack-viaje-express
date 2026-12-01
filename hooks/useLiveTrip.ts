@@ -5,8 +5,10 @@ import type { Socket } from 'socket.io-client';
 
 import { ApiRequestError } from '@/lib/api/http';
 import { openTripSocket, type DriverLocation } from '@/lib/realtime/trip-socket';
-import { getDriverRoute, getTrip, type TripDetail, type TripStatus } from '@/lib/rides/rides-api';
+import type { LatLng } from '@/lib/geo/lat-lng';
+import { getDriverRoute, getTrip, type DriverRoute, type TripDetail, type TripStatus } from '@/lib/rides/rides-api';
 import { straightLineEta, type Eta } from '@/lib/tracking/eta';
+import { remainingEta } from '@/lib/tracking/route-geometry';
 import { liveTripPhase } from '@/lib/tracking/trip-phase';
 
 export type TripLoadError = 'not_found' | 'session' | 'network';
@@ -41,7 +43,7 @@ export function useLiveTrip(tripId: string) {
   const [tick, setTick] = useState(0);
   const [connected, setConnected] = useState(false);
   const [driverLocation, setDriverLocation] = useState<DriverLocation | null>(null);
-  const [routeEta, setRouteEta] = useState<Eta | null>(null);
+  const [route, setRoute] = useState<DriverRoute | null>(null);
   const [socket, setSocket] = useState<Socket | null>(null);
   const statusRef = useRef<TripStatus | null>(null);
   const connectedRef = useRef(false);
@@ -107,20 +109,24 @@ export function useLiveTrip(tripId: string) {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [refresh]);
 
-  // Ruta y tiempo del backend mientras el chofer viene o el viaje esta en curso.
+  // Ruta por calle del backend mientras el chofer viene (a la partida) o el viaje esta en
+  // curso (al destino). Se pide de nuevo al cambiar de tramo y cuando llega la primera
+  // ubicacion (antes el backend responde DRIVER_LOCATION_UNAVAILABLE), y cada 30 s.
   const phase = trip ? liveTripPhase(trip.status) : null;
-  const tracksRoute = phase === 'to_pickup' || phase === 'on_board';
+  const routePhase = phase === 'to_pickup' || phase === 'on_board' ? phase : null;
+  const hasLocation = driverLocation !== null;
   useEffect(() => {
-    if (!tracksRoute) return;
+    if (!routePhase) return;
     let cancelled = false;
     const load = () => {
       getDriverRoute(tripId)
         .then((route) => {
-          if (!cancelled) setRouteEta({ distanceMeters: route.distanceMeters, durationSeconds: route.durationSeconds });
+          if (cancelled) return;
+          setRoute(route.points.length > 1 ? route : null);
         })
         .catch(() => {
-          // Sin ruta del backend (todavia sin ubicacion): queda el respaldo en linea recta.
-          if (!cancelled) setRouteEta(null);
+          // Sin ruta del backend: queda el respaldo en linea recta.
+          if (!cancelled) setRoute(null);
         });
     };
     load();
@@ -129,14 +135,25 @@ export function useLiveTrip(tripId: string) {
       cancelled = true;
       clearInterval(timer);
     };
-  }, [tripId, tracksRoute]);
+  }, [tripId, routePhase, hasLocation]);
+
+  // Lo que falta de la ruta desde el auto da el tiempo, como en la app. El mapa recibe la
+  // ruta del tramo entera y la recorta desde el auto animado (asi la linea sale del auto).
+  const activeRoute = routePhase && route ? route : null;
+  const routePoints: LatLng[] | null = activeRoute?.points ?? null;
+  let routeEta: Eta | null = activeRoute
+    ? { distanceMeters: activeRoute.distanceMeters, durationSeconds: activeRoute.durationSeconds }
+    : null;
+  if (activeRoute && driverLocation) {
+    routeEta = remainingEta(activeRoute.points, driverLocation, activeRoute);
+  }
 
   const target = phase === 'on_board' ? trip?.dropoff : trip?.pickup;
-  const eta: Eta | null = !tracksRoute
+  const eta: Eta | null = !routePhase
     ? null
     : routeEta ?? (driverLocation && target ? straightLineEta(driverLocation, target) : null);
 
-  return { trip, error, refresh, setTrip, connected, driverLocation, eta, socket };
+  return { trip, error, refresh, setTrip, connected, driverLocation, eta, route: routePoints, socket };
 }
 
 /** El socket se guarda en estado para que el chat lo use; se setea desde el efecto que lo abre. */

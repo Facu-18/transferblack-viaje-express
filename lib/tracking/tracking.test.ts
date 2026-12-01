@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { distanceMeters, formatEta, straightLineEta } from '@/lib/tracking/eta';
-import { liveTripPhase, showsBoardingPin } from '@/lib/tracking/trip-phase';
+import { canPassengerCancel, liveTripPhase, showsBoardingPin } from '@/lib/tracking/trip-phase';
 
 describe('formatEta (tarjeta "Conductor en camino")', () => {
   it('minutos y metros, como el mockup', () => {
@@ -49,6 +49,18 @@ describe('fase del viaje en vivo', () => {
     ['cancelled', null],
   ] as const)('%s -> %s', (status, phase) => {
     expect(liveTripPhase(status)).toBe(phase);
+  });
+
+  // Decision de producto: una vez que arranca el viaje, el pasajero no puede cancelarlo desde
+  // la web (el backend lo permitiria con cobro parcial).
+  it.each([
+    ['assigned', true],
+    ['driver_arriving', true],
+    ['driver_arrived', true],
+    ['in_progress', false],
+    ['completed', false],
+  ] as const)('con el viaje en %s se ofrece cancelar: %s', (status, allowed) => {
+    expect(canPassengerCancel(status)).toBe(allowed);
   });
 
   it('el PIN de abordaje se ve hasta que empieza el viaje', () => {

@@ -34,7 +34,7 @@ const REFUND_TEXT: Record<RefundMode, string | null> = {
 export function TripStep({ tripId }: { tripId: string }) {
   const params = useSearchParams();
   const checkoutStatus = params.get('status') ?? params.get('collection_status');
-  const { trip, error, setTrip, connected, driverLocation, eta, socket } = useLiveTrip(tripId);
+  const { trip, error, setTrip, connected, driverLocation, eta, route, socket } = useLiveTrip(tripId);
   const [refundMode, setRefundMode] = useState<RefundMode | null>(null);
 
   // Terminado o cancelado: el paso 3 ya puede cotizar otro viaje.
@@ -84,6 +84,7 @@ export function TripStep({ tripId }: { tripId: string }) {
         trip={trip}
         driverLocation={driverLocation}
         eta={eta}
+        route={route}
         connected={connected}
         socket={socket}
         onCancelled={handleCancelled}
