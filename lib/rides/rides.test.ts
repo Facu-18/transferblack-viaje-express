@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { ApiRequestError } from '@/lib/api/http';
 import { formatArs } from '@/lib/rides/money';
 import { decodePolyline } from '@/lib/rides/polyline';
-import { confirmErrorMessage, quoteErrorState } from '@/lib/rides/ride-errors';
+import { activeTripIdOf, confirmErrorMessage, quoteErrorState } from '@/lib/rides/ride-errors';
 import { toRoutePoint } from '@/lib/rides/rides-api';
 
 function apiError(status: number, code: string, retryAfterSeconds?: number) {
@@ -52,6 +52,25 @@ describe('toRoutePoint', () => {
 
   it('corta la direccion en 500 caracteres', () => {
     expect(toRoutePoint({ placeId: 'p', address: 'a'.repeat(600), lat: 0, lng: 0 }).address_text).toHaveLength(500);
+  });
+});
+
+describe('viaje expres ya en curso (409 ACTIVE_TRIP_EXISTS del backend)', () => {
+  function activeTrip(details: unknown) {
+    return new ApiRequestError({ status: 409, code: 'ACTIVE_TRIP_EXISTS', message: 'x', details });
+  }
+
+  it('la cotizacion lleva al viaje existente', () => {
+    expect(quoteErrorState(activeTrip({ trip_id: 'trip-0' }))).toEqual({ kind: 'active_trip', tripId: 'trip-0' });
+  });
+
+  it('activeTripIdOf devuelve el viaje del error', () => {
+    expect(activeTripIdOf(activeTrip({ trip_id: 'trip-0' }))).toBe('trip-0');
+  });
+
+  it('sin trip_id o con otro error no hay viaje', () => {
+    expect(activeTripIdOf(activeTrip(null))).toBeNull();
+    expect(activeTripIdOf(apiError(409, 'FARE_QUOTE_EXPIRED'))).toBeNull();
   });
 });
 

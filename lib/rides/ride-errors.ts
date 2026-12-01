@@ -4,9 +4,30 @@ import { ApiRequestError } from '@/lib/api/http';
 export type QuoteErrorState =
   | { kind: 'out_of_coverage'; message: string }
   | { kind: 'rate_limited'; retryAfterSeconds: number }
+  /** El pasajero ya tiene un viaje en curso: hay que ir a ese, no pedir otro. */
+  | { kind: 'active_trip'; tripId: string }
   | { kind: 'retry'; message: string };
 
+/**
+ * 409 `ACTIVE_TRIP_EXISTS`: el backend permite un solo viaje expres vivo por
+ * pasajero (otra pestana u otro dispositivo pudo haber pedido uno). Devuelve
+ * ese viaje, o `null` si el error es otro.
+ */
+export function activeTripIdOf(error: unknown): string | null {
+  if (!(error instanceof ApiRequestError) || error.code !== 'ACTIVE_TRIP_EXISTS') return null;
+  const details = error.details;
+  if (typeof details === 'object' && details !== null && 'trip_id' in details) {
+    const tripId = (details as { trip_id: unknown }).trip_id;
+    return typeof tripId === 'string' && tripId.length > 0 ? tripId : null;
+  }
+  return null;
+}
+
 export function quoteErrorState(error: unknown): QuoteErrorState {
+  const activeTripId = activeTripIdOf(error);
+  if (activeTripId) {
+    return { kind: 'active_trip', tripId: activeTripId };
+  }
   if (error instanceof ApiRequestError) {
     if (error.code === 'OUT_OF_COVERAGE') {
       return {

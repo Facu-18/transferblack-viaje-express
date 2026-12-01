@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { ApiRequestError } from '@/lib/api/http';
 import { STEP_PATHS, tripPath } from '@/lib/express-flow';
 import { createIdempotencyKeys } from '@/lib/rides/idempotency';
-import { confirmErrorMessage, confirmNeedsRequote, isSessionError } from '@/lib/rides/ride-errors';
+import { activeTripIdOf, confirmErrorMessage, confirmNeedsRequote, isSessionError } from '@/lib/rides/ride-errors';
 import { confirmRide, getTrip, type FareOption, type PaymentType } from '@/lib/rides/rides-api';
 import { mustNotRequote } from '@/lib/rides/trip-guard';
 import { saveActiveTrip } from '@/lib/trip/trip-storage';
@@ -84,6 +84,13 @@ export function useConfirmRide(requote: () => void) {
     } catch (failure) {
       if (isSessionError(failure)) {
         router.replace(STEP_PATHS.identity);
+        return;
+      }
+      // Otro viaje expres en curso (otra pestana u otro dispositivo): se va a ese.
+      const activeTripId = activeTripIdOf(failure);
+      if (activeTripId) {
+        saveActiveTrip(activeTripId);
+        router.replace(tripPath(activeTripId));
         return;
       }
       const tripCheck = await checkTrip(tripId, failure);

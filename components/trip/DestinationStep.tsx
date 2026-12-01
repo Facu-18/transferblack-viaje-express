@@ -140,6 +140,16 @@ function TripPlanner() {
     requoteRef.current = requote;
   }, [requote]);
 
+  // El backend dice que ya hay un viaje expres en curso (otra pestana u otro dispositivo).
+  const router = useRouter();
+  const activeTripId =
+    quoteState.status === 'error' && quoteState.error.kind === 'active_trip' ? quoteState.error.tripId : null;
+  useEffect(() => {
+    if (!activeTripId) return;
+    saveActiveTrip(activeTripId);
+    router.replace(tripPath(activeTripId));
+  }, [activeTripId, router]);
+
   const quote = quoteState.status === 'ready' ? quoteState.quote : null;
   // La eleccion se recuerda por codigo de servicio: los ids cambian en cada cotizacion.
   const fare: FareOption | null = quote ? (quote.fares.find((f) => f.serviceCode === serviceCode) ?? quote.fares[0] ?? null) : null;
@@ -305,6 +315,9 @@ function FareBlock({ state, fare, onSelectService, onRetry, onChangeOrigin }: Fa
     case 'quoting':
       return <Spinner label="Calculando la tarifa…" />;
     case 'error':
+      if (state.error.kind === 'active_trip') {
+        return <Spinner label="Ya tenés un viaje en curso: te llevamos a él…" />;
+      }
       if (state.error.kind === 'rate_limited') {
         return <QuoteRateLimited key={state.error.retryAfterSeconds} seconds={state.error.retryAfterSeconds} onRetry={onRetry} />;
       }
