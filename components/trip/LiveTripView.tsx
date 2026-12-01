@@ -7,15 +7,18 @@ import { CancelTrip } from '@/components/trip/CancelTrip';
 import { ChatSheet } from '@/components/trip/ChatSheet';
 import { SosSheet } from '@/components/trip/SosSheet';
 import { TrackingMap } from '@/components/trip/TrackingMap';
+import type { LatLng } from '@/lib/geo/lat-lng';
 import type { DriverLocation } from '@/lib/realtime/trip-socket';
 import type { RefundMode, TripDetail } from '@/lib/rides/rides-api';
 import { formatEta, type Eta } from '@/lib/tracking/eta';
-import { liveTripPhase, showsBoardingPin } from '@/lib/tracking/trip-phase';
+import { canPassengerCancel, liveTripPhase, showsBoardingPin } from '@/lib/tracking/trip-phase';
 
 interface LiveTripViewProps {
   trip: TripDetail;
   driverLocation: DriverLocation | null;
   eta: Eta | null;
+  /** Ruta por calle del tramo actual (a la partida o al destino). */
+  route: LatLng[] | null;
   connected: boolean;
   socket: Socket | null;
   onCancelled: (mode: RefundMode | null, trip: TripDetail) => void;
@@ -33,7 +36,7 @@ const TITLES = {
  * mapa con el auto, tiempo y distancia, chofer, vehiculo y patente, y las
  * acciones Chat, SOS / Soporte VIP y Cancelar.
  */
-export function LiveTripView({ trip, driverLocation, eta, connected, socket, onCancelled }: LiveTripViewProps) {
+export function LiveTripView({ trip, driverLocation, eta, route, connected, socket, onCancelled }: LiveTripViewProps) {
   const [sheet, setSheet] = useState<'chat' | 'sos' | null>(null);
   const phase = liveTripPhase(trip.status) ?? 'to_pickup';
   const subtitle =
@@ -53,6 +56,7 @@ export function LiveTripView({ trip, driverLocation, eta, connected, socket, onC
           pickup={trip.pickup}
           dropoff={trip.dropoff}
           target={phase === 'on_board' ? 'dropoff' : 'pickup'}
+          route={route}
         />
         {showsBoardingPin(trip.status, trip.boardingPin) && trip.boardingPin && (
           <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),1rem)] rounded-2xl border border-gold/40 bg-obsidian/90 p-4 text-center backdrop-blur">
@@ -117,7 +121,8 @@ export function LiveTripView({ trip, driverLocation, eta, connected, socket, onC
           </button>
         </div>
 
-        {phase !== 'finished' && <CancelTrip trip={trip} onCancelled={onCancelled} variant="link" />}
+        {/* Con el viaje en curso no se ofrece cancelar. */}
+        {canPassengerCancel(trip.status) && <CancelTrip trip={trip} onCancelled={onCancelled} variant="link" />}
       </section>
 
       {sheet === 'chat' && <ChatSheet tripId={trip.id} driverName={trip.driverName} socket={socket} onClose={() => setSheet(null)} />}

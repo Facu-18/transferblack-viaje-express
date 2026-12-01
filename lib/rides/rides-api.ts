@@ -1,4 +1,5 @@
 import type { LatLng } from '@/lib/geo/lat-lng';
+import { decodePolyline } from '@/lib/rides/polyline';
 import type { Place } from '@/lib/places/places-api';
 import { authorizedRequest } from '@/lib/session/express-session';
 
@@ -256,7 +257,13 @@ export interface DriverRoute {
   phase: 'to_pickup' | 'to_destination';
   distanceMeters: number;
   durationSeconds: number;
-  polyline: string | null;
+  /** Puntos de la ruta por calle (de `polyline`, o de `geometry` si no viene). */
+  points: LatLng[];
+}
+
+/** GeoJSON `MultiLineString` (`[lng, lat]`) a una sola lista de puntos. */
+function geometryPoints(geometry: { coordinates?: number[][][] } | null | undefined): LatLng[] {
+  return (geometry?.coordinates ?? []).flat().map(([lng, lat]) => ({ lat: lat!, lng: lng! }));
 }
 
 /**
@@ -269,12 +276,14 @@ export async function getDriverRoute(tripId: string, signal?: AbortSignal): Prom
     distance_meters: number;
     duration_seconds: number;
     polyline: string | null;
+    geometry?: { coordinates?: number[][][] } | null;
   }>(`/rides/${encodeURIComponent(tripId)}/driver-route`, { signal });
+  const fromPolyline = dto.polyline ? decodePolyline(dto.polyline) : [];
   return {
     phase: dto.phase,
     distanceMeters: dto.distance_meters,
     durationSeconds: dto.duration_seconds,
-    polyline: dto.polyline ?? null,
+    points: fromPolyline.length > 1 ? fromPolyline : geometryPoints(dto.geometry),
   };
 }
 
