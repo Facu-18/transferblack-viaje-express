@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
 import { Spinner } from '@/components/ui/Spinner';
+import { ArrivalView } from '@/components/arrival/ArrivalView';
 import { CancelTrip } from '@/components/trip/CancelTrip';
 import { LiveTripView } from '@/components/trip/LiveTripView';
 import { useLiveTrip } from '@/hooks/useLiveTrip';
@@ -72,6 +73,11 @@ export function TripStep({ tripId }: { tripId: string }) {
 
   // Con chofer asignado: seguimiento en vivo (paso 4).
   const phase = liveTripPhase(trip.status);
+  // Llegada a destino (paso 5): calificacion, recibo, reclamos y conversion.
+  if (trip.status === 'completed') {
+    return <ArrivalView trip={trip} />;
+  }
+
   if (phase && phase !== 'finished') {
     return (
       <LiveTripView
