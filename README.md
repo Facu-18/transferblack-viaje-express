@@ -13,6 +13,9 @@ Copiá `.env.example` a `.env.local` y completá:
 | `NEXT_PUBLIC_API_URL` | Origen del backend, sin `/api/v1` ni barra final. |
 | `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Key de navegador de Google Maps JS, restringida por dominio. Solo dibuja el mapa. |
 
+Opcionales: `NEXT_PUBLIC_TERMS_URL` y `NEXT_PUBLIC_PRIVACY_URL` (por defecto, las páginas legales del
+panel, igual que la app).
+
 El backend tiene que aceptar el origen de la web: se configura con `EXPRESS_WEB_URL` en el backend.
 
 ## Comandos
@@ -37,6 +40,18 @@ npm run build
   y arranca desde 3 letras.
 - Más de 100 m de error de GPS: aviso para confirmar el pin.
 - El punto elegido queda en `sessionStorage` (`tb-express:pickup`) para el paso siguiente.
+
+## Paso 2: identificación (`/identificacion`)
+
+- Sin punto de retiro guardado vuelve al paso 1; con la sesión ya abierta sigue al paso 3.
+- Nombre y apellido (dos palabras, hasta 80 caracteres) y celular con `+54 9` fijo, normalizado
+  igual que en la app (`351 555 0192` → `+5493515550192`).
+- `POST /express/otp/send` manda el código; el reenvío espera 60 s
+  (`PHONE_OTP_RESEND_COOLDOWN_SECONDS`). El backend genera **6 dígitos** y hoy los manda por SMS: el
+  texto toma el canal de la respuesta (`channel`).
+- Casillas con autoavance, pegado y `autocomplete="one-time-code"` en la primera.
+- El checkbox de Términos, Aviso de Privacidad y ubicación es obligatorio; manda
+  `accepted_terms` y `accepted_location` en `POST /express/otp/verify`, que abre la sesión exprés.
 
 ## Sesión exprés
 
