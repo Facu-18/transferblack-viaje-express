@@ -9,11 +9,12 @@ import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { useCountdown } from '@/hooks/useCountdown';
 import { usePickupLocation, type PickupState } from '@/hooks/usePickupLocation';
+import { STEP_PATHS } from '@/lib/express-flow';
 import { savePickup } from '@/lib/pickup/pickup-storage';
 import type { Place } from '@/lib/places/places-api';
 
-/** Paso siguiente (identidad del pasajero); lo arma el ticket del paso 2. */
-const NEXT_STEP_PATH = '/identificacion';
+/** Paso siguiente: identidad del pasajero. */
+const NEXT_STEP_PATH = STEP_PATHS.identity;
 
 /**
  * Paso 1 de la web expres (la URL del QR): detecta el punto de retiro con la
