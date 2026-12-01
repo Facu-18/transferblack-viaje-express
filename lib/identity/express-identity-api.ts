@@ -26,11 +26,23 @@ export interface ExpressPassenger {
   isNewUser: boolean;
 }
 
-/** Manda el PIN al celular. `phone` ya en E.164. */
-export async function sendExpressOtp(name: string, phone: string): Promise<OtpSent> {
+/**
+ * Por donde sale el codigo (`EXPRESS_OTP_CHANNEL` del backend). Con `email`
+ * la cuenta queda identificada por el mail verificado y el celular es solo
+ * de contacto.
+ */
+export type OtpChannel = 'sms' | 'email';
+
+export async function getOtpChannel(): Promise<OtpChannel> {
+  const dto = await apiRequest<{ channel: string }>('/express/otp/channel');
+  return dto.channel === 'email' ? 'email' : 'sms';
+}
+
+/** Manda el PIN al celular, o al mail si el canal es `email`. `phone` ya en E.164. */
+export async function sendExpressOtp(name: string, phone: string, email?: string): Promise<OtpSent> {
   const dto = await apiRequest<OtpSendResponseDto>('/express/otp/send', {
     method: 'POST',
-    body: { name, phone },
+    body: email ? { name, phone, email } : { name, phone },
   });
   return { phoneE164: dto.phone_e164, channel: dto.channel, expiresInSeconds: dto.expires_in };
 }
@@ -50,5 +62,6 @@ export async function verifyExpressOtp(phone: string, code: string): Promise<Exp
 
 /** Nombre del canal para el usuario. */
 export function channelLabel(channel: string): string {
+  if (channel === 'email') return 'mail';
   return channel === 'whatsapp' ? 'WhatsApp' : 'SMS';
 }
