@@ -49,6 +49,8 @@ export interface ApiRequestOptions {
   query?: Record<string, QueryValue>;
   body?: unknown;
   token?: string | null;
+  /** Encabezados extra, por ejemplo `Idempotency-Key`. */
+  headers?: Record<string, string>;
   signal?: AbortSignal;
   timeoutMs?: number;
 }
@@ -83,7 +85,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     options.signal?.addEventListener('abort', forwardAbort, { once: true });
   }
 
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }

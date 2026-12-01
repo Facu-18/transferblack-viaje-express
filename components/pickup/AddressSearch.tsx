@@ -6,9 +6,9 @@ import { Spinner } from '@/components/ui/Spinner';
 import { ApiRequestError, isAbortError } from '@/lib/api/http';
 import type { LatLng } from '@/lib/geo/lat-lng';
 import {
-  getPlace,
   newSearchSessionToken,
-  searchPlaces,
+  publicPlacesSearcher,
+  type PlacesSearcher,
   type PlaceSuggestion,
   type SearchedPlace,
 } from '@/lib/places/places-api';
@@ -36,10 +36,22 @@ interface AddressSearchProps {
   near: LatLng | null;
   onSelect: (place: SearchedPlace) => void;
   onClose: () => void;
+  /** Publica (paso 1, sin sesion) o con la sesion expres (paso 3). */
+  searcher?: PlacesSearcher;
+  /** Nombre del campo, por ejemplo "Dirección de partida" o "Destino". */
+  label?: string;
+  placeholder?: string;
 }
 
-/** Busqueda manual del punto de retiro, a pantalla completa. */
-export function AddressSearch({ near, onSelect, onClose }: AddressSearchProps) {
+/** Busqueda de una direccion a pantalla completa (partida o destino). */
+export function AddressSearch({
+  near,
+  onSelect,
+  onClose,
+  searcher = publicPlacesSearcher,
+  label = 'Dirección de partida',
+  placeholder = '¿Dónde te buscamos?',
+}: AddressSearchProps) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ status: 'idle' });
   const [selecting, setSelecting] = useState<string | null>(null);
@@ -47,6 +59,7 @@ export function AddressSearch({ near, onSelect, onClose }: AddressSearchProps) {
   // Una sesion de Google por busqueda: la cierra el detalle del lugar elegido.
   const sessionTokenRef = useRef(newSearchSessionToken());
   const nearRef = useRef(near);
+  const searcherRef = useRef(searcher);
 
   const text = query.trim();
   const tooShort = text.length < MIN_CHARS;
@@ -57,7 +70,7 @@ export function AddressSearch({ near, onSelect, onClose }: AddressSearchProps) {
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setState({ status: 'loading' });
-      searchPlaces(text, sessionTokenRef.current, nearRef.current, controller.signal)
+      searcherRef.current.search(text, sessionTokenRef.current, nearRef.current, controller.signal)
         .then((suggestions) => setState({ status: 'results', suggestions }))
         .catch((error: unknown) => {
           if (!isAbortError(error)) setState({ status: 'error', message: errorMessage(error) });
@@ -73,7 +86,7 @@ export function AddressSearch({ near, onSelect, onClose }: AddressSearchProps) {
   async function choose(suggestion: PlaceSuggestion) {
     setSelecting(suggestion.placeId);
     try {
-      const place = await getPlace(suggestion.placeId, sessionTokenRef.current);
+      const place = await searcherRef.current.details(suggestion.placeId, sessionTokenRef.current);
       sessionTokenRef.current = newSearchSessionToken();
       onSelect(place);
     } catch (error) {
@@ -88,7 +101,7 @@ export function AddressSearch({ near, onSelect, onClose }: AddressSearchProps) {
       className="fixed inset-0 z-20 flex flex-col bg-obsidian pt-[env(safe-area-inset-top)]"
       role="dialog"
       aria-modal="true"
-      aria-label="Buscar dirección de partida"
+      aria-label={`Buscar ${label.toLowerCase()}`}
     >
       <div className="flex items-center gap-2 border-b border-charcoal px-4 py-3">
         <button
@@ -109,8 +122,8 @@ export function AddressSearch({ near, onSelect, onClose }: AddressSearchProps) {
           autoComplete="off"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="¿Dónde te buscamos?"
-          aria-label="Dirección de partida"
+          placeholder={placeholder}
+          aria-label={label}
           className="h-12 w-full rounded-xl bg-field px-4 text-base text-platinum placeholder:text-ash focus:outline-none focus:ring-2 focus:ring-gold"
         />
       </div>
