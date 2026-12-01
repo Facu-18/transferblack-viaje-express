@@ -19,6 +19,32 @@ export function privacyUrl(): string {
   return process.env.NEXT_PUBLIC_PRIVACY_URL || 'https://transferblack-admin.vercel.app/privacidad';
 }
 
+export interface SupportLine {
+  /** "351 926-0326" */
+  label: string;
+  /** Formato internacional para wa.me: "5493519260326". */
+  whatsapp: string;
+}
+
+const DEFAULT_SUPPORT_LINES = '5493519260326,5493515901798';
+
+/**
+ * Lineas de atencion (soporte VIP y SOS). El backend no expone un contacto: por
+ * defecto, las dos lineas de WhatsApp que ya usa la app del pasajero.
+ * `NEXT_PUBLIC_SUPPORT_WHATSAPP`: numeros internacionales separados por coma.
+ */
+export function supportLines(): SupportLine[] {
+  const raw = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || DEFAULT_SUPPORT_LINES;
+  return raw
+    .split(',')
+    .map((value) => value.replace(/\D/g, ''))
+    .filter((value) => value.length >= 10)
+    .map((whatsapp) => {
+      const local = whatsapp.replace(/^549/, '');
+      return { whatsapp, label: `${local.slice(0, 3)} ${local.slice(3, 6)}-${local.slice(6)}` };
+    });
+}
+
 /** Key de navegador de Google Maps JS, restringida por dominio. */
 export function googleMapsKey(): string {
   return process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? '';

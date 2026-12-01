@@ -5,22 +5,22 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
 import { AddressSearch } from '@/components/pickup/AddressSearch';
+import { ActiveTripGate } from '@/components/trip/ActiveTripGate';
 import { RouteMap } from '@/components/trip/RouteMap';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { useConfirmRide } from '@/hooks/useConfirmRide';
 import { useCountdown } from '@/hooks/useCountdown';
 import { useRideQuote, type QuoteState } from '@/hooks/useRideQuote';
-import { ApiRequestError } from '@/lib/api/http';
 import { termsUrl } from '@/lib/config';
 import { STEP_PATHS, tripPath } from '@/lib/express-flow';
 import { readPickup, savePickup } from '@/lib/pickup/pickup-storage';
 import { sessionPlacesSearcher, type Place, type SearchedPlace } from '@/lib/places/places-api';
 import { formatArs } from '@/lib/rides/money';
-import { getTrip, type FareOption, type PaymentType } from '@/lib/rides/rides-api';
-import { isTripLive } from '@/lib/rides/trip-guard';
+import type { FareOption } from '@/lib/rides/rides-api';
+import { PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
 import { hasSession } from '@/lib/session/express-session';
-import { readActiveTrip, readDestination, saveActiveTrip, saveDestination } from '@/lib/trip/trip-storage';
+import { readDestination, saveActiveTrip, saveDestination } from '@/lib/trip/trip-storage';
 
 type Access = 'pending' | 'no_pickup' | 'no_session' | 'open';
 
@@ -43,7 +43,11 @@ export function DestinationStep() {
   if (access !== 'open') {
     return <Loading />;
   }
-  return <ActiveTripGate />;
+  return (
+    <ActiveTripGate>
+      <TripPlanner />
+    </ActiveTripGate>
+  );
 }
 
 function Loading({ label = 'Cargando…' }: { label?: string }) {
@@ -54,73 +58,8 @@ function Loading({ label = 'Cargando…' }: { label?: string }) {
   );
 }
 
-/**
- * Antes de cotizar, mira el ultimo viaje confirmado. Si sigue en curso (incluido
- * un borrador con el pago de Mercado Pago pendiente) vuelve a el: cotizar otro
- * dejaria dos viajes que se pueden pagar, por ejemplo al tocar "atras" desde
- * Mercado Pago.
- */
-function ActiveTripGate() {
-  const router = useRouter();
-  const [activeTripId] = useState(() => readActiveTrip());
-  const [check, setCheck] = useState<'checking' | 'clear' | 'failed'>(() => (activeTripId ? 'checking' : 'clear'));
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    if (!activeTripId) return;
-    let cancelled = false;
-    getTrip(activeTripId)
-      .then((trip) => {
-        if (cancelled) return;
-        if (isTripLive(trip.status)) {
-          router.replace(tripPath(trip.id));
-          return;
-        }
-        saveActiveTrip(null);
-        setCheck('clear');
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        // Un viaje que no es de esta sesion (o ya no existe) no bloquea.
-        if (error instanceof ApiRequestError && (error.status === 403 || error.status === 404)) {
-          saveActiveTrip(null);
-          setCheck('clear');
-          return;
-        }
-        setCheck('failed');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTripId, attempt, router]);
-
-  if (check === 'checking') return <Loading label="Revisando tu viaje…" />;
-  if (check === 'failed') {
-    return (
-      <main className="flex h-dvh flex-col items-center justify-center gap-4 bg-obsidian px-8 text-center">
-        <p className="text-sm text-ash">No pudimos revisar tu viaje anterior. Revisá tu conexión.</p>
-        <button
-          type="button"
-          onClick={() => {
-            setCheck('checking');
-            setAttempt((value) => value + 1);
-          }}
-          className="text-sm font-semibold text-gold"
-        >
-          Reintentar
-        </button>
-      </main>
-    );
-  }
-  return <TripPlanner />;
-}
 
 type Editing = 'origin' | 'destination' | null;
-
-const PAYMENT_OPTIONS: { value: PaymentType; label: string }[] = [
-  { value: 'account_money', label: 'Mercado Pago' },
-  { value: 'cash', label: 'Efectivo' },
-];
 
 /** Solo se monta en el cliente: lee del almacenamiento del navegador al arrancar. */
 function TripPlanner() {
@@ -128,7 +67,7 @@ function TripPlanner() {
   const [destination, setDestination] = useState<Place | null>(() => readDestination());
   const [editing, setEditing] = useState<Editing>(() => (readDestination() ? null : 'destination'));
   const [serviceCode, setServiceCode] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentType>('account_money');
+  const [payment, setPayment] = useState<PaymentOption>('mercado_pago');
 
   // `useConfirmRide` necesita `requote` y `useRideQuote` necesita saber si la confirmacion quedo
   // incierta: el requote se pasa por ref para romper la dependencia circular.
@@ -244,7 +183,7 @@ function TripPlanner() {
 
         <Button
           disabled={!quote || !fare || confirming}
-          onClick={() => quote && fare && void confirm(quote.tripId, fare, payment)}
+          onClick={() => quote && fare && void confirm(quote.tripId, fare, toPaymentType(payment))}
         >
           {confirming ? 'Confirmando…' : 'Confirmar viaje'}
         </Button>

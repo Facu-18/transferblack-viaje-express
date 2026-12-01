@@ -4,13 +4,16 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
-import { useTripStatus } from '@/hooks/useTripStatus';
+import { CancelTrip } from '@/components/trip/CancelTrip';
+import { LiveTripView } from '@/components/trip/LiveTripView';
+import { useLiveTrip } from '@/hooks/useLiveTrip';
 import { STEP_PATHS } from '@/lib/express-flow';
 import { formatArs } from '@/lib/rides/money';
-import { cancelTrip, type RefundMode, type TripDetail } from '@/lib/rides/rides-api';
+import { paymentLabel } from '@/lib/rides/payment-options';
+import type { RefundMode, TripDetail } from '@/lib/rides/rides-api';
 import { isTripLive } from '@/lib/rides/trip-guard';
+import { liveTripPhase } from '@/lib/tracking/trip-phase';
 import { saveActiveTrip } from '@/lib/trip/trip-storage';
 
 /** Estados con los que Mercado Pago vuelve cuando el pago no salio (`?status=`). */
@@ -30,7 +33,7 @@ const REFUND_TEXT: Record<RefundMode, string | null> = {
 export function TripStep({ tripId }: { tripId: string }) {
   const params = useSearchParams();
   const checkoutStatus = params.get('status') ?? params.get('collection_status');
-  const { trip, error, refresh, setTrip } = useTripStatus(tripId);
+  const { trip, error, setTrip, connected, driverLocation, eta, socket } = useLiveTrip(tripId);
   const [refundMode, setRefundMode] = useState<RefundMode | null>(null);
 
   // Terminado o cancelado: el paso 3 ya puede cotizar otro viaje.
@@ -61,18 +64,34 @@ export function TripStep({ tripId }: { tripId: string }) {
     );
   }
 
+  const handleCancelled = (mode: RefundMode | null, next: TripDetail) => {
+    setRefundMode(mode);
+    setTrip(next);
+    saveActiveTrip(null);
+  };
+
+  // Con chofer asignado: seguimiento en vivo (paso 4).
+  const phase = liveTripPhase(trip.status);
+  if (phase && phase !== 'finished') {
+    return (
+      <LiveTripView
+        trip={trip}
+        driverLocation={driverLocation}
+        eta={eta}
+        connected={connected}
+        socket={socket}
+        onCancelled={handleCancelled}
+      />
+    );
+  }
+
   return (
     <Screen>
       <TripBody
         trip={trip}
         checkoutFailed={checkoutStatus !== null && FAILED_CHECKOUT.has(checkoutStatus)}
         refundMode={refundMode}
-        onCancelled={(mode, next) => {
-          setRefundMode(mode);
-          setTrip(next);
-          saveActiveTrip(null);
-        }}
-        onRefresh={refresh}
+        onCancelled={handleCancelled}
       />
     </Screen>
   );
@@ -83,10 +102,9 @@ interface TripBodyProps {
   checkoutFailed: boolean;
   refundMode: RefundMode | null;
   onCancelled: (mode: RefundMode | null, trip: TripDetail) => void;
-  onRefresh: () => void;
 }
 
-function TripBody({ trip, checkoutFailed, refundMode, onCancelled, onRefresh }: TripBodyProps) {
+function TripBody({ trip, checkoutFailed, refundMode, onCancelled }: TripBodyProps) {
   switch (trip.status) {
     case 'draft':
       // No se reabre el mismo checkout de Mercado Pago: un segundo intento aprobado sobre la
@@ -109,7 +127,7 @@ function TripBody({ trip, checkoutFailed, refundMode, onCancelled, onRefresh }: 
             trip={trip}
             onCancelled={onCancelled}
             label="No pagué, cancelar pedido"
-            question="Si ya pagaste, esperá unos segundos: el pago se acredita solo. ¿Cancelar el pedido igual?"
+            note="Si ya pagaste, esperá unos segundos: el pago se acredita solo."
           />
         </Message>
       );
@@ -123,22 +141,6 @@ function TripBody({ trip, checkoutFailed, refundMode, onCancelled, onRefresh }: 
           </span>
           <TripSummary trip={trip} />
           <CancelTrip trip={trip} onCancelled={onCancelled} />
-        </Message>
-      );
-
-    case 'assigned':
-    case 'driver_arriving':
-    case 'driver_arrived':
-    case 'in_progress':
-      return (
-        <Message
-          title={trip.status === 'in_progress' ? 'Viaje en curso' : '¡Encontramos tu chofer!'}
-          text={[trip.driverName, trip.vehicle].filter(Boolean).join(' · ') || 'Tu chofer está en camino.'}
-        >
-          <TripSummary trip={trip} />
-          <button type="button" onClick={onRefresh} className="text-sm font-semibold text-gold">
-            Actualizar
-          </button>
         </Message>
       );
 
@@ -175,61 +177,6 @@ function TripBody({ trip, checkoutFailed, refundMode, onCancelled, onRefresh }: 
   }
 }
 
-function CancelTrip({
-  trip,
-  onCancelled,
-  label = 'Cancelar viaje',
-  question = '¿Seguro que querés cancelar el viaje?',
-}: {
-  trip: TripDetail;
-  onCancelled: (mode: RefundMode | null, trip: TripDetail) => void;
-  label?: string;
-  question?: string;
-}) {
-  const [asking, setAsking] = useState(false);
-  const [cancelling, setCancelling] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function cancel() {
-    setCancelling(true);
-    setError(null);
-    try {
-      const { refundMode } = await cancelTrip(trip.id);
-      onCancelled(refundMode, { ...trip, status: 'cancelled', cancellationReason: 'passenger_cancelled' });
-    } catch {
-      setError('No pudimos cancelar el viaje. Intentá de nuevo.');
-      setCancelling(false);
-    }
-  }
-
-  if (!asking) {
-    return (
-      <Button variant="secondary" onClick={() => setAsking(true)}>
-        {label}
-      </Button>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-charcoal p-4">
-      <p className="text-sm text-platinum">{question}</p>
-      {error && (
-        <p role="alert" className="text-sm text-danger">
-          {error}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button variant="secondary" onClick={() => setAsking(false)} disabled={cancelling}>
-          No
-        </Button>
-        <Button onClick={() => void cancel()} disabled={cancelling}>
-          {cancelling ? 'Cancelando…' : 'Sí, cancelar'}
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 function TripSummary({ trip }: { trip: TripDetail }) {
   return (
     <dl className="flex flex-col gap-2 rounded-2xl bg-field p-4 text-sm">
@@ -238,7 +185,7 @@ function TripSummary({ trip }: { trip: TripDetail }) {
       {trip.estimatedFare && (
         <SummaryRow
           label="Tarifa"
-          value={`${formatArs(trip.estimatedFare)} · ${trip.paymentMethod === 'cash' ? 'Efectivo' : 'Mercado Pago'}`}
+          value={`${formatArs(trip.estimatedFare)} · ${paymentLabel(trip.paymentMethod)}`}
         />
       )}
     </dl>

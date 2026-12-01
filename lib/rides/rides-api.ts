@@ -135,10 +135,33 @@ interface TripDetailDto {
   payment_status: string | null;
   estimated_fare: string | null;
   cancellation_reason_code: string | null;
+  boarding_pin?: string | null;
   pickup: TripPointDto | null;
   dropoff: TripPointDto | null;
-  driver: { first_name: string | null; last_initial: string | null } | null;
+  driver: {
+    first_name: string | null;
+    last_initial: string | null;
+    avatar_url?: string | null;
+    rating_average?: number | null;
+    rating_count?: number | null;
+  } | null;
   vehicle: { plate: string | null; brand: string | null; model: string | null; color: string | null } | null;
+}
+
+export interface TripDriver {
+  /** "Lucía P." */
+  name: string;
+  avatarUrl: string | null;
+  ratingAverage: number | null;
+  /** Cantidad de calificaciones (el backend no expone la cantidad de viajes). */
+  ratingCount: number;
+}
+
+export interface TripVehicle {
+  /** "Volkswagen Vento" */
+  model: string | null;
+  color: string | null;
+  plate: string | null;
 }
 
 export interface TripDetail {
@@ -148,10 +171,16 @@ export interface TripDetail {
   paymentStatus: string | null;
   estimatedFare: string | null;
   cancellationReason: string | null;
+  /** PIN que el pasajero le dice al chofer al subir; un viaje expres siempre lo tiene. */
+  boardingPin: string | null;
   pickup: (LatLng & { address: string }) | null;
   dropoff: (LatLng & { address: string }) | null;
+  driver: TripDriver | null;
+  vehicle: TripVehicle | null;
+  /** Resumen de una linea: "Lucía P." */
   driverName: string | null;
-  vehicle: string | null;
+  /** Resumen de una linea: "Volkswagen Vento · gris · AD222BB" */
+  vehicleSummary: string | null;
 }
 
 function toPoint(dto: TripPointDto | null) {
@@ -160,9 +189,24 @@ function toPoint(dto: TripPointDto | null) {
 
 export async function getTrip(tripId: string, signal?: AbortSignal): Promise<TripDetail> {
   const dto = await authorizedRequest<TripDetailDto>(`/rides/${encodeURIComponent(tripId)}`, { signal });
-  const vehicle = dto.vehicle
-    ? [dto.vehicle.brand, dto.vehicle.model, dto.vehicle.color, dto.vehicle.plate].filter(Boolean).join(' · ')
+  const driver: TripDriver | null = dto.driver
+    ? {
+        name: [dto.driver.first_name, dto.driver.last_initial ? `${dto.driver.last_initial}.` : null]
+          .filter(Boolean)
+          .join(' '),
+        avatarUrl: dto.driver.avatar_url ?? null,
+        ratingAverage: dto.driver.rating_average ?? null,
+        ratingCount: dto.driver.rating_count ?? 0,
+      }
     : null;
+  const vehicle: TripVehicle | null = dto.vehicle
+    ? {
+        model: [dto.vehicle.brand, dto.vehicle.model].filter(Boolean).join(' ') || null,
+        color: dto.vehicle.color,
+        plate: dto.vehicle.plate,
+      }
+    : null;
+  const vehicleSummary = vehicle ? [vehicle.model, vehicle.color, vehicle.plate].filter(Boolean).join(' · ') : '';
   return {
     id: dto.id,
     status: dto.status,
@@ -170,13 +214,79 @@ export async function getTrip(tripId: string, signal?: AbortSignal): Promise<Tri
     paymentStatus: dto.payment_status,
     estimatedFare: dto.estimated_fare,
     cancellationReason: dto.cancellation_reason_code,
+    boardingPin: dto.boarding_pin ?? null,
     pickup: toPoint(dto.pickup),
     dropoff: toPoint(dto.dropoff),
-    driverName: dto.driver
-      ? [dto.driver.first_name, dto.driver.last_initial ? `${dto.driver.last_initial}.` : null].filter(Boolean).join(' ')
-      : null,
-    vehicle: vehicle || null,
+    driver,
+    vehicle,
+    driverName: driver?.name || null,
+    vehicleSummary: vehicleSummary || null,
   };
+}
+
+export interface DriverRoute {
+  phase: 'to_pickup' | 'to_destination';
+  distanceMeters: number;
+  durationSeconds: number;
+  polyline: string | null;
+}
+
+/**
+ * Ruta del chofer con distancia y tiempo calculados por el backend. 409
+ * `TRIP_NOT_TRACKABLE` o 404 `DRIVER_LOCATION_UNAVAILABLE` si todavia no hay.
+ */
+export async function getDriverRoute(tripId: string, signal?: AbortSignal): Promise<DriverRoute> {
+  const dto = await authorizedRequest<{
+    phase: 'to_pickup' | 'to_destination';
+    distance_meters: number;
+    duration_seconds: number;
+    polyline: string | null;
+  }>(`/rides/${encodeURIComponent(tripId)}/driver-route`, { signal });
+  return {
+    phase: dto.phase,
+    distanceMeters: dto.distance_meters,
+    durationSeconds: dto.duration_seconds,
+    polyline: dto.polyline ?? null,
+  };
+}
+
+export interface CancellationPreview {
+  cancellable: boolean;
+  penaltyAmount: string;
+  refundAmount: string;
+  refundMode: RefundMode;
+}
+
+/** Lo que pasaria al cancelar ahora (penalidad y reintegro), sin cancelar. */
+export async function getCancellationPreview(tripId: string): Promise<CancellationPreview> {
+  const dto = await authorizedRequest<{
+    cancellable: boolean;
+    penalty_amount: string;
+    refund_amount: string;
+    refund_mode: RefundMode;
+  }>(`/rides/${encodeURIComponent(tripId)}/cancellation-preview`);
+  return {
+    cancellable: dto.cancellable,
+    penaltyAmount: dto.penalty_amount,
+    refundAmount: dto.refund_amount,
+    refundMode: dto.refund_mode,
+  };
+}
+
+/** Alerta SOS. La ubicacion va solo si el navegador la dio. Repetir el mismo `clientEventId` no duplica. */
+export async function sendSos(
+  tripId: string,
+  clientEventId: string,
+  location: { lat: number; lng: number; accuracyMeters: number } | null,
+): Promise<void> {
+  await authorizedRequest(`/rides/${encodeURIComponent(tripId)}/sos`, {
+    method: 'POST',
+    body: {
+      clientEventId,
+      clientTimestamp: new Date().toISOString(),
+      ...(location ? { lat: location.lat, lng: location.lng, accuracyMeters: Math.round(location.accuracyMeters) } : {}),
+    },
+  });
 }
 
 export type RefundMode = 'automatic' | 'claim' | 'none';
