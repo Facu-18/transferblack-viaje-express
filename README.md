@@ -58,6 +58,49 @@ npm run build
 - El checkbox de Términos, Aviso de Privacidad y ubicación es obligatorio; manda
   `accepted_terms` y `accepted_location` en `POST /express/otp/verify`, que abre la sesión exprés.
 
+## Paso 3: destino, tarifa y confirmación (`/destino`)
+
+- Sin punto de retiro vuelve al paso 1; sin sesión, al paso 2.
+- Destino (y cambio de partida) con `/places/autocomplete` + `/places/details` **con la sesión
+  exprés** (60 por minuto por usuario) y un `session_token` por búsqueda.
+- `POST /rides/quote` crea el borrador y trae `route.polyline` (se dibuja) y una tarifa por tipo de
+  servicio; la elección se recuerda por `service_type.code`. Cambiar partida o destino recotiza, y
+  también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
+  Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
+- Pago: Mercado Pago (`account_money`) o efectivo (`cash`); un viaje exprés no acepta otros.
+- `POST /rides/:id/confirm` con `Idempotency-Key`: una por intento (borrador + tarifa + pago).
+  Reintentar el mismo intento tras un corte reusa la clave; recotizar o cambiar el pago genera otra.
+- Errores: `OUT_OF_COVERAGE`, `RATE_LIMIT_EXCEEDED` (cuenta regresiva), `FARE_QUOTE_EXPIRED`
+  (recotiza), `PAYMENT_REJECTED`, Mercado Pago no disponible.
+
+## Viaje confirmado (`/viaje/{tripId}`)
+
+- Es la vuelta de Mercado Pago (el backend arma `${EXPRESS_WEB_URL}/viaje/{tripId}`) y el destino
+  del pago en efectivo.
+- `GET /rides/{tripId}` es la verdad: se consulta cada 4 s en `draft` (esperando que el webhook
+  acredite), cada 8 s buscando chofer, y al volver a la pestaña. Si Mercado Pago vuelve con
+  `status=rejected`/`failure`, se ofrece cancelar el pedido y volver a pedir. **No** se reabre el
+  mismo checkout: el backend trata un segundo intento aprobado sobre la misma preferencia como
+  duplicado y lo devuelve, y el viaje no arranca.
+
+### Sin cobros dobles
+
+- Una `Idempotency-Key` por intento, recordada por intento mientras dure el borrador.
+- Un solo envío a la vez (doble toque = un POST).
+- Al confirmar se guarda el viaje en curso (`tb-express:active-trip`, en `localStorage` para que lo
+  vean otras pestañas y un nuevo escaneo del QR): mientras siga vivo (incluido
+  un borrador con el pago pendiente), `/destino` vuelve a ese viaje en lugar de cotizar otro. Sin
+  esto, tocar "atrás" desde Mercado Pago dejaba dos viajes pagables.
+- Si la respuesta de confirmar se pierde (timeout) o llega `INVALID_TRIP_TRANSITION` /
+  `PAYMENT_ALREADY_EXISTS`, se consulta el viaje: si ya quedó confirmado se va a él. Si tampoco se
+  puede consultar (resultado incierto), se congela la cotización —no se recotiza ni se cambian
+  partida o destino— y se guarda como viaje en curso hasta saberlo.
+- Lo que la web no puede cubrir sola (dos pestañas abiertas antes de confirmar, otro dispositivo)
+  necesita una regla en el backend: un solo viaje vivo por pasajero.
+- "Buscando tu chofer" con cancelar (`reason_code: passenger_cancelled`); sin chofer
+  (`no_driver_found`) ofrece volver a pedir. El seguimiento en vivo (socket, mapa del chofer) es
+  del ticket siguiente.
+
 ## Sesión exprés
 
 `lib/session/express-session.ts`: el access token vive solo en memoria y el refresh en

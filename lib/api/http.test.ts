@@ -37,6 +37,15 @@ describe('apiRequest', () => {
     expect(init.body).toBe('{"a":1}');
   });
 
+  it('manda los encabezados extra, como Idempotency-Key', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { data: {} }));
+
+    await apiRequest('/x', { method: 'POST', body: {}, token: 'tok', headers: { 'Idempotency-Key': 'k-1' } });
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'Idempotency-Key': 'k-1', Authorization: 'Bearer tok' });
+  });
+
   it('convierte el sobre de error en ApiRequestError con status, code y details', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse(422, { error: { code: 'OUT_OF_COVERAGE', message: 'Fuera', details: { a: 1 } } }),

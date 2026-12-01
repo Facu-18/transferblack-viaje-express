@@ -1,5 +1,6 @@
 import { apiRequest } from '@/lib/api/http';
 import type { LatLng } from '@/lib/geo/lat-lng';
+import { authorizedRequest } from '@/lib/session/express-session';
 
 /**
  * Direcciones de la web expres. Son publicas (el pasajero todavia no se
@@ -80,6 +81,41 @@ export async function getPlace(placeId: string, sessionToken: string, signal?: A
   });
   return { ...toPlace(dto), inServiceArea: dto.in_service_area };
 }
+
+/** Busqueda de direcciones: publica (paso 1) o con la sesion expres (`/places/*`, paso 3). */
+export interface PlacesSearcher {
+  search: (text: string, sessionToken: string, near: LatLng | null, signal?: AbortSignal) => Promise<PlaceSuggestion[]>;
+  details: (placeId: string, sessionToken: string, signal?: AbortSignal) => Promise<SearchedPlace>;
+}
+
+export const publicPlacesSearcher: PlacesSearcher = { search: searchPlaces, details: getPlace };
+
+/**
+ * Con la sesion expres: `/places/autocomplete` y `/places/details` (60 por
+ * minuto por usuario, en lugar de los 20 por IP compartidos de la parte publica).
+ * El detalle autenticado no trae `in_service_area`: el destino puede estar
+ * fuera de Cordoba y la partida la valida la cotizacion (`OUT_OF_COVERAGE`).
+ */
+export const sessionPlacesSearcher: PlacesSearcher = {
+  async search(text, sessionToken, near, signal) {
+    const dtos = await authorizedRequest<PlaceSuggestionDto[]>('/places/autocomplete', {
+      query: { text, session_token: sessionToken, lat: near?.lat, lng: near?.lng },
+      signal,
+    });
+    return dtos.map((dto) => ({
+      placeId: dto.place_id,
+      primaryText: dto.primary_text,
+      secondaryText: dto.secondary_text,
+    }));
+  },
+  async details(placeId, sessionToken, signal) {
+    const dto = await authorizedRequest<PlaceDto>(`/places/details/${encodeURIComponent(placeId)}`, {
+      query: { session_token: sessionToken },
+      signal,
+    });
+    return { ...toPlace(dto), inServiceArea: true };
+  },
+};
 
 /**
  * UUID v4 para agrupar una busqueda en una sola sesion de Google.
