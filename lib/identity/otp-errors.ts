@@ -10,7 +10,7 @@ export type CodeError =
   | {
       kind: 'message';
       /** Campo junto al que se muestra; sin campo, va debajo del boton. */
-      field?: 'name' | 'phone' | 'email' | 'code';
+      field?: 'name' | 'phone' | 'code';
       message: string;
       /** El codigo ya no sirve: se vacian las casillas. */
       clearCode?: boolean;
@@ -47,8 +47,6 @@ export function sendCodeError(error: unknown): CodeError {
       return { kind: 'message', field: 'phone', message: 'Ese número no es un celular argentino válido.' };
     case 'OTP_DELIVERY_FAILED':
       return { kind: 'message', message: 'No pudimos enviar el código. Probá de nuevo en unos minutos.' };
-    case 'EMAIL_REQUIRED':
-      return { kind: 'message', field: 'email', message: 'Ingresá tu mail para recibir el código.' };
     default:
       return { kind: 'message', message: GENERIC_MESSAGE };
   }
@@ -85,18 +83,6 @@ export function verifyCodeError(error: unknown): CodeError {
         kind: 'message',
         field: 'phone',
         message: 'Ese número está asociado a una cuenta de chofer o de administración. Usá otro celular.',
-      };
-    case 'EMAIL_ALREADY_REGISTERED':
-      return {
-        kind: 'message',
-        field: 'email',
-        message: 'Ese mail ya tiene una cuenta en la app. Entrá a la app con tu contraseña o usá otro mail.',
-      };
-    case 'EMAIL_BELONGS_TO_NON_PASSENGER':
-      return {
-        kind: 'message',
-        field: 'email',
-        message: 'Ese mail está asociado a una cuenta de chofer o de administración. Usá otro mail.',
       };
     case 'ACCOUNT_NOT_ACTIVE':
       return { kind: 'message', message: 'La cuenta de este número no está activa. Escribinos para resolverlo.' };

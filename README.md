@@ -49,11 +49,9 @@ npm run build
 - `POST /express/otp/send` manda el código; el reenvío espera 60 s
   (`PHONE_OTP_RESEND_COOLDOWN_SECONDS`). El backend genera **6 dígitos** y hoy los manda por SMS: el
   texto toma el canal de la respuesta (`channel`).
-- **Código por mail** (mientras no haya SMS): la web consulta `GET /express/otp/channel`. Con
-  `email` pide también el mail y el código llega ahí; la cuenta queda identificada por el mail
-  verificado y el celular es solo de contacto (el chofer lo ve sin el sello de verificado). Si la
-  consulta falla se asume SMS, y un `EMAIL_REQUIRED` del backend hace aparecer el campo. Se cambia
-  con `EXPRESS_OTP_CHANNEL` en el backend, sin tocar la web.
+- **Solo SMS:** la web ya no tiene el modo mail. El backend tiene que estar con
+  `EXPRESS_OTP_CHANNEL=sms` (su valor por defecto); con `email` respondería `EMAIL_REQUIRED` y la web
+  mostraría un error general.
 - Casillas con autoavance, pegado y `autocomplete="one-time-code"` en la primera.
 - El checkbox de Términos, Aviso de Privacidad y ubicación es obligatorio; manda
   `accepted_terms` y `accepted_location` en `POST /express/otp/verify`, que abre la sesión exprés.
