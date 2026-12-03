@@ -90,8 +90,46 @@ describe('mensajes de error del codigo', () => {
   });
 
   it('el proveedor no pudo mandar el codigo', () => {
-    expect(sendCodeError(apiError(503, 'OTP_DELIVERY_FAILED'))).toMatchObject({
-      message: 'No pudimos enviar el código. Probá de nuevo en unos minutos.',
+    expect(sendCodeError(apiError(503, 'OTP_DELIVERY_FAILED'))).toEqual({
+      kind: 'message',
+      field: 'phone',
+      message: 'No pudimos mandarte el SMS. Revisá que el número sea correcto y probá de nuevo en unos minutos.',
+    });
+  });
+
+  // El backend ahora frena antes de mandar el SMS: antes la web mostraba un error generico.
+  it('al enviar, el celular de un chofer o de administracion se explica junto al celular', () => {
+    expect(sendCodeError(apiError(409, 'PHONE_BELONGS_TO_NON_PASSENGER'))).toEqual({
+      kind: 'message',
+      field: 'phone',
+      message:
+        'Ese celular está registrado como chofer o administrador. Para pedir un viaje usá otro número.',
+    });
+  });
+
+  it('al enviar, la cuenta inactiva tambien tiene su mensaje', () => {
+    expect(sendCodeError(apiError(403, 'ACCOUNT_NOT_ACTIVE'))).toEqual({
+      kind: 'message',
+      field: 'phone',
+      message: 'La cuenta de este celular no está activa. Escribinos para resolverlo.',
+    });
+  });
+
+  it('el servidor tarda (Render dormido): lo dice, no "sin conexion"', () => {
+    expect(sendCodeError(apiError(0, 'TIMEOUT'))).toMatchObject({
+      message: 'El servidor está tardando en responder. Probá de nuevo en unos segundos.',
+    });
+  });
+
+  it('un error del servidor sin codigo conocido no es "algo salio mal"', () => {
+    expect(sendCodeError(apiError(500, 'INTERNAL_SERVER_ERROR'))).toMatchObject({
+      message: 'Tuvimos un problema de nuestro lado. Probá de nuevo en unos minutos.',
+    });
+  });
+
+  it('un rechazo sin codigo conocido al enviar pide revisar los datos', () => {
+    expect(sendCodeError(apiError(400, 'VALIDATION_ERROR'))).toMatchObject({
+      message: 'No pudimos enviar el código. Revisá tu nombre y tu celular.',
     });
   });
 
@@ -142,13 +180,20 @@ describe('mensajes de error del codigo', () => {
   it('telefono de una cuenta que no es de pasajero', () => {
     expect(verifyCodeError(apiError(409, 'PHONE_BELONGS_TO_NON_PASSENGER'))).toMatchObject({
       field: 'phone',
-      message: 'Ese número está asociado a una cuenta de chofer o de administración. Usá otro celular.',
+      message:
+        'Ese celular está registrado como chofer o administrador. Para pedir un viaje usá otro número.',
     });
   });
 
   it('cuenta inactiva', () => {
     expect(verifyCodeError(apiError(403, 'ACCOUNT_NOT_ACTIVE'))).toMatchObject({
-      message: 'La cuenta de este número no está activa. Escribinos para resolverlo.',
+      message: 'La cuenta de este celular no está activa. Escribinos para resolverlo.',
+    });
+  });
+
+  it('al validar, un error del servidor tampoco es generico', () => {
+    expect(verifyCodeError(apiError(502, 'BAD_GATEWAY'))).toMatchObject({
+      message: 'Tuvimos un problema de nuestro lado. Probá de nuevo en unos minutos.',
     });
   });
 });

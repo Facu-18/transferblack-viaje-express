@@ -18,7 +18,43 @@ export type CodeError =
 
 const DEFAULT_RETRY_SECONDS = 60;
 const NETWORK_MESSAGE = 'No pudimos conectarnos. Revisá tu conexión e intentá de nuevo.';
+const TIMEOUT_MESSAGE = 'El servidor está tardando en responder. Probá de nuevo en unos segundos.';
+const SERVER_MESSAGE = 'Tuvimos un problema de nuestro lado. Probá de nuevo en unos minutos.';
 const GENERIC_MESSAGE = 'Algo salió mal. Intentá de nuevo en unos segundos.';
+
+/**
+ * El celular no puede entrar: lo responde el backend al enviar (antes de pagar
+ * el SMS) y tambien al validar. Va junto al campo del celular.
+ */
+function accountError(code: string): CodeError | null {
+  switch (code) {
+    case 'PHONE_BELONGS_TO_NON_PASSENGER':
+      return {
+        kind: 'message',
+        field: 'phone',
+        message: 'Ese celular está registrado como chofer o administrador. Para pedir un viaje usá otro número.',
+      };
+    case 'ACCOUNT_NOT_ACTIVE':
+      return {
+        kind: 'message',
+        field: 'phone',
+        message: 'La cuenta de este celular no está activa. Escribinos para resolverlo.',
+      };
+    default:
+      return null;
+  }
+}
+
+/** Sin respuesta, o una respuesta sin codigo conocido: se dice que paso, no "algo salio mal". */
+function connectionOrServerError(error: ApiRequestError): CodeError | null {
+  if (error.isNetwork) {
+    return { kind: 'message', message: error.code === 'TIMEOUT' ? TIMEOUT_MESSAGE : NETWORK_MESSAGE };
+  }
+  if (error.status >= 500) {
+    return { kind: 'message', message: SERVER_MESSAGE };
+  }
+  return null;
+}
 
 function rateLimited(error: ApiRequestError): CodeError {
   return { kind: 'rate_limited', retryAfterSeconds: error.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS };
@@ -37,19 +73,29 @@ export function sendCodeError(error: unknown): CodeError {
   if (!(error instanceof ApiRequestError)) {
     return { kind: 'message', message: GENERIC_MESSAGE };
   }
-  if (error.isNetwork) {
-    return { kind: 'message', message: NETWORK_MESSAGE };
-  }
   switch (error.code) {
     case 'RATE_LIMIT_EXCEEDED':
       return rateLimited(error);
     case 'PHONE_INVALID':
       return { kind: 'message', field: 'phone', message: 'Ese número no es un celular argentino válido.' };
+    // Backend configurado con EXPRESS_OTP_CHANNEL=email: la web ya no pide mail, la persona no puede arreglarlo.
+    case 'EMAIL_REQUIRED':
+      return { kind: 'message', message: SERVER_MESSAGE };
+    // Twilio no lo entrego (numero que no recibe SMS, proveedor caido).
     case 'OTP_DELIVERY_FAILED':
-      return { kind: 'message', message: 'No pudimos enviar el código. Probá de nuevo en unos minutos.' };
-    default:
-      return { kind: 'message', message: GENERIC_MESSAGE };
+      return {
+        kind: 'message',
+        field: 'phone',
+        message: 'No pudimos mandarte el SMS. Revisá que el número sea correcto y probá de nuevo en unos minutos.',
+      };
   }
+  return (
+    accountError(error.code) ??
+    connectionOrServerError(error) ?? {
+      kind: 'message',
+      message: 'No pudimos enviar el código. Revisá tu nombre y tu celular.',
+    }
+  );
 }
 
 /** `POST /express/otp/verify` */
@@ -57,8 +103,9 @@ export function verifyCodeError(error: unknown): CodeError {
   if (!(error instanceof ApiRequestError)) {
     return { kind: 'message', message: GENERIC_MESSAGE };
   }
-  if (error.isNetwork) {
-    return { kind: 'message', message: NETWORK_MESSAGE };
+  const known = accountError(error.code) ?? connectionOrServerError(error);
+  if (known) {
+    return known;
   }
   switch (error.code) {
     case 'RATE_LIMIT_EXCEEDED':
@@ -78,14 +125,6 @@ export function verifyCodeError(error: unknown): CodeError {
         message: 'Demasiados intentos con este código. Pedí uno nuevo.',
         clearCode: true,
       };
-    case 'PHONE_BELONGS_TO_NON_PASSENGER':
-      return {
-        kind: 'message',
-        field: 'phone',
-        message: 'Ese número está asociado a una cuenta de chofer o de administración. Usá otro celular.',
-      };
-    case 'ACCOUNT_NOT_ACTIVE':
-      return { kind: 'message', message: 'La cuenta de este número no está activa. Escribinos para resolverlo.' };
     default:
       return { kind: 'message', message: GENERIC_MESSAGE };
   }
