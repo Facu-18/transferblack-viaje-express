@@ -53,7 +53,7 @@ export function ComplaintsCard({ tripId, complaintsUrl }: ComplaintsCardProps) {
 
   if (complaintsUrl) {
     return (
-      <a href={complaintsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-2xl border border-charcoal p-4">
+      <a href={complaintsUrl} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between rounded-2xl surface-card p-4">
         <span>{header}</span>
         <span className="text-sm font-semibold text-gold">Abrir</span>
       </a>
@@ -61,11 +61,11 @@ export function ComplaintsCard({ tripId, complaintsUrl }: ComplaintsCardProps) {
   }
 
   if (state === 'sent') {
-    return <div className="rounded-2xl border border-charcoal p-4 text-sm text-ash">Recibimos tu mensaje. Gracias por avisarnos.</div>;
+    return <div className="rounded-2xl surface-card p-4 text-sm text-ash">Recibimos tu mensaje. Gracias por avisarnos.</div>;
   }
 
   return (
-    <div className="rounded-2xl border border-charcoal p-4">
+    <div className="rounded-2xl surface-card p-4">
       <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="flex w-full items-center justify-between text-left">
         <span>{header}</span>
         <span className="text-sm font-semibold text-gold">{open ? 'Cerrar' : 'Escribir'}</span>
@@ -81,7 +81,7 @@ export function ComplaintsCard({ tripId, complaintsUrl }: ComplaintsCardProps) {
                 aria-checked={category === option.value}
                 onClick={() => setCategory(option.value)}
                 className={`rounded-full border px-3 py-1 text-xs font-semibold ${
-                  category === option.value ? 'border-gold text-gold' : 'border-charcoal text-ash'
+                  category === option.value ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
                 }`}
               >
                 {option.label}
@@ -95,7 +95,7 @@ export function ComplaintsCard({ tripId, complaintsUrl }: ComplaintsCardProps) {
             rows={4}
             placeholder="Contanos qué pasó"
             aria-label="Mensaje"
-            className="rounded-xl bg-field px-4 py-3 text-base text-platinum placeholder:text-ash focus:outline-none focus:ring-2 focus:ring-gold"
+            className="field-input py-3"
           />
           {error && (
             <p role="alert" className="text-sm text-danger">

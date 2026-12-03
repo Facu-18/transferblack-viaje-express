@@ -87,7 +87,7 @@ export function CancelTrip({ trip, onCancelled, label = 'Cancelar viaje', note, 
 
   const cancellable = preview?.cancellable ?? true;
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-charcoal p-4" role="alertdialog" aria-label="Cancelar viaje">
+    <div className="flex flex-col gap-3 rounded-2xl surface-card p-4" role="alertdialog" aria-label="Cancelar viaje">
       <p className="text-sm font-semibold text-platinum">¿Seguro que querés cancelar?</p>
       <p className="text-sm text-ash">
         {preview ? previewText(preview) : 'No pudimos calcular el costo de cancelar ahora.'}

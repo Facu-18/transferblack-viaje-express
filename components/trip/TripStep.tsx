@@ -171,7 +171,7 @@ function TripBody({ trip, checkoutFailed, refundMode, onCancelled }: TripBodyPro
         >
           <Link
             href={STEP_PATHS.destination}
-            className="flex h-14 items-center justify-center rounded-2xl bg-gold font-semibold text-obsidian"
+            className="flex min-h-14 items-center justify-center rounded-full electrum font-bold text-obsidian"
           >
             {noDriver ? 'Volver a pedir' : 'Pedir otro viaje'}
           </Link>
@@ -186,7 +186,7 @@ function TripBody({ trip, checkoutFailed, refundMode, onCancelled }: TripBodyPro
 
 function TripSummary({ trip }: { trip: TripDetail }) {
   return (
-    <dl className="flex flex-col gap-2 rounded-2xl bg-field p-4 text-sm">
+    <dl className="flex flex-col gap-2 rounded-2xl surface-card p-4 text-sm">
       {trip.pickup && <SummaryRow label="Partida" value={trip.pickup.address} />}
       {trip.dropoff && <SummaryRow label="Destino" value={trip.dropoff.address} />}
       {trip.estimatedFare && (
@@ -231,7 +231,7 @@ function Message({ title, text, children }: { title: string; text: string; child
   return (
     <section className="flex flex-col gap-5" aria-live="polite">
       <div>
-        <h1 className="text-2xl font-semibold text-platinum">{title}</h1>
+        <h1 className="text-2xl font-display font-bold text-platinum">{title}</h1>
         <p className="mt-2 text-sm leading-relaxed text-ash">{text}</p>
       </div>
       {children}

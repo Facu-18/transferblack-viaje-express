@@ -23,7 +23,7 @@ export function RatingCard({ tripId, driverFirstName, existingRating }: RatingCa
 
   if (sent !== null) {
     return (
-      <div className="rounded-2xl bg-field p-4 text-sm text-ash">
+      <div className="rounded-2xl surface-card p-4 text-sm text-ash">
         <span className="text-gold">{'★'.repeat(sent)}</span> Gracias por calificar tu viaje.
       </div>
     );
@@ -48,7 +48,7 @@ export function RatingCard({ tripId, driverFirstName, existingRating }: RatingCa
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-field p-4">
+    <div className="flex flex-col gap-3 rounded-2xl surface-card p-4">
       <p className="text-sm font-semibold text-platinum">¿Cómo estuvo tu viaje{driverFirstName ? ` con ${driverFirstName}` : ''}?</p>
       <div className="flex gap-1" role="radiogroup" aria-label="Calificación">
         {[1, 2, 3, 4, 5].map((value) => (
@@ -74,7 +74,7 @@ export function RatingCard({ tripId, driverFirstName, existingRating }: RatingCa
             rows={2}
             placeholder="Contanos algo más (opcional)"
             aria-label="Comentario"
-            className="rounded-xl bg-obsidian px-4 py-3 text-base text-platinum placeholder:text-ash focus:outline-none focus:ring-2 focus:ring-gold"
+            className="field-input py-3"
           />
           {error && (
             <p role="alert" className="text-sm text-danger">

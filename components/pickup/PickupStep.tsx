@@ -43,7 +43,7 @@ export function PickupStep() {
       </section>
 
       <section
-        className="relative z-10 -mt-6 rounded-t-3xl border-t border-charcoal bg-surface px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]"
+        className="relative z-10 -mt-6 rounded-t-3xl surface-sheet px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]"
         aria-live="polite"
       >
         <PickupPanel
@@ -194,7 +194,7 @@ function PanelBody({ children }: { children: React.ReactNode }) {
 }
 
 function Title({ children }: { children: React.ReactNode }) {
-  return <h1 className="text-xl font-semibold text-platinum">{children}</h1>;
+  return <h1 className="text-xl font-display font-bold text-platinum">{children}</h1>;
 }
 
 function Text({ children }: { children: React.ReactNode }) {

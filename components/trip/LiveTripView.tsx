@@ -74,14 +74,14 @@ export function LiveTripView({ trip, driverLocation, eta, route, connected, sock
         )}
       </section>
 
-      <section className="relative z-10 -mt-6 flex flex-col gap-4 rounded-t-3xl border-t border-charcoal bg-surface px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]" aria-live="polite">
+      <section className="relative z-10 -mt-6 flex flex-col gap-4 rounded-t-3xl surface-sheet px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]" aria-live="polite">
         <div>
-          <h1 className="text-xl font-semibold text-platinum">{TITLES[phase]}</h1>
+          <h1 className="text-xl font-display font-bold text-platinum">{TITLES[phase]}</h1>
           <p className="mt-1 text-sm text-ash">{subtitle}</p>
         </div>
 
         {trip.driver && (
-          <div className="flex items-center gap-3 rounded-2xl bg-field p-4">
+          <div className="flex items-center gap-3 rounded-2xl surface-card p-4">
             {trip.driver.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element -- avatar externo del backend, sin optimizar.
               <img src={trip.driver.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
@@ -113,10 +113,10 @@ export function LiveTripView({ trip, driverLocation, eta, route, connected, sock
         )}
 
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setSheet('chat')} className="h-12 rounded-xl border border-charcoal text-sm font-semibold text-platinum active:bg-field">
+          <button type="button" onClick={() => setSheet('chat')} className="min-h-12 rounded-full surface-card text-sm font-semibold text-platinum active:bg-field">
             Chat
           </button>
-          <button type="button" onClick={() => setSheet('sos')} className="h-12 rounded-xl border border-danger/60 text-sm font-semibold text-danger active:bg-field">
+          <button type="button" onClick={() => setSheet('sos')} className="min-h-12 rounded-full border border-danger/60 bg-danger/10 text-sm font-semibold text-danger active:bg-field">
             SOS / Soporte VIP
           </button>
         </div>

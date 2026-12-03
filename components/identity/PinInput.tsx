@@ -69,8 +69,8 @@ export function PinInput({ value, onChange, disabled, invalid, describedBy }: Pi
           aria-label={`Dígito ${index + 1}`}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
-          className={`h-14 w-full min-w-0 rounded-xl border bg-field text-center text-xl font-semibold text-platinum focus:outline-none focus:ring-2 focus:ring-gold disabled:opacity-50 ${
-            invalid ? 'border-danger' : 'border-transparent'
+          className={`h-[58px] w-full min-w-0 rounded-xl border bg-surface text-center text-2xl font-bold text-platinum focus:border-gold focus:outline-none disabled:opacity-50 ${
+            invalid ? 'border-danger' : 'border-charcoal'
           }`}
         />
       ))}

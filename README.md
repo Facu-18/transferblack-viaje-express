@@ -41,6 +41,20 @@ npm run build
 - Más de 100 m de error de GPS: aviso para confirmar el pin.
 - El punto elegido queda en `sessionStorage` (`tb-express:pickup`) para el paso siguiente.
 
+## Estilo: igual que la app
+
+Misma paleta (`@theme` en `app/globals.css`, copia de `colors.js`) y mismas fuentes, servidas desde
+`app/fonts` (OFL): **DM Sans** para el texto y **Syne** para los títulos (`font-display`). Las utilidades
+de `globals.css` replican los componentes de la app con los mismos degradados (`VisualGradient`):
+
+| Utilidad | En la app |
+| --- | --- |
+| `surface-card` | `GlassSurface` (tarjetas) |
+| `surface-sheet` | `GlassSurface tone="sheet"` (hojas sobre el mapa) |
+| `surface-benefit` | `GlassSurface tone="benefit"` (destacado dorado) |
+| `electrum` | `VIPButton` (píldora dorada; `Button` primario) |
+| `field-input` / `field-label` | `VIPTextInput` (borde dorado con foco, rojo con `aria-invalid`) |
+
 ## Paso 2: identificación (`/identificacion`)
 
 - Sin punto de retiro guardado vuelve al paso 1; con la sesión ya abierta sigue al paso 3.
@@ -52,6 +66,10 @@ npm run build
 - **Solo SMS:** la web ya no tiene el modo mail. El backend tiene que estar con
   `EXPRESS_OTP_CHANNEL=sms` (su valor por defecto); con `email` respondería `EMAIL_REQUIRED` y la web
   mostraría un error general.
+- **Errores al pedir el código:** el backend frena antes de mandar el SMS si el celular es de un chofer o
+  de administración (`PHONE_BELONGS_TO_NON_PASSENGER`) o de una cuenta inactiva (`ACCOUNT_NOT_ACTIVE`), y
+  la web lo explica junto al celular. Twilio sin entregar (`OTP_DELIVERY_FAILED`), servidor caído (5xx),
+  servidor dormido (timeout) y sin conexión tienen cada uno su mensaje; ya no hay "Algo salió mal" para eso.
 - Casillas con autoavance, pegado y `autocomplete="one-time-code"` en la primera.
 - El checkbox de Términos, Aviso de Privacidad y ubicación es obligatorio; manda
   `accepted_terms` y `accepted_location` en `POST /express/otp/verify`, que abre la sesión exprés.

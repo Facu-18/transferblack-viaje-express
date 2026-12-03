@@ -51,10 +51,10 @@ describe('textos del canal', () => {
     expect(channelLabel('whatsapp')).toBe('WhatsApp');
   });
 
-  it('un EMAIL_REQUIRED (backend todavia en modo mail) es un error general, sin pedir mail', () => {
+  it('un EMAIL_REQUIRED (backend todavia en modo mail) es un problema nuestro, sin pedir mail', () => {
     expect(sendCodeError(new ApiRequestError({ status: 400, code: 'EMAIL_REQUIRED', message: 'x' }))).toEqual({
       kind: 'message',
-      message: 'Algo salió mal. Intentá de nuevo en unos segundos.',
+      message: 'Tuvimos un problema de nuestro lado. Probá de nuevo en unos minutos.',
     });
   });
 });

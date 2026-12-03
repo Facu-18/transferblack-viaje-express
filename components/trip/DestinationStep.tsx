@@ -128,8 +128,8 @@ function TripPlanner() {
         <RouteMap origin={origin} destination={destination} polyline={quote?.polyline ?? null} />
       </section>
 
-      <section className="relative z-10 -mt-6 flex flex-col gap-4 rounded-t-3xl border-t border-charcoal bg-surface px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
-        <div className="flex flex-col divide-y divide-charcoal rounded-2xl bg-field">
+      <section className="relative z-10 -mt-6 flex flex-col gap-4 rounded-t-3xl surface-sheet px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+        <div className="flex flex-col divide-y divide-charcoal rounded-2xl surface-card">
           <PointRow
             label="Partida"
             value={origin?.address ?? null}
@@ -165,8 +165,8 @@ function TripPlanner() {
                   clearError();
                   setPayment(option.value);
                 }}
-                className={`h-11 flex-1 rounded-xl border text-sm font-semibold transition ${
-                  payment === option.value ? 'border-gold bg-gold/10 text-gold' : 'border-charcoal text-ash'
+                className={`min-h-12 flex-1 rounded-2xl border text-sm font-semibold transition ${
+                  payment === option.value ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
                 }`}
               >
                 {option.label}
@@ -288,7 +288,7 @@ function FareBlock({ state, fare, onSelectService, onRetry, onChangeOrigin }: Fa
                   aria-checked={fare?.serviceCode === option.serviceCode}
                   onClick={() => onSelectService(option.serviceCode)}
                   className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${
-                    fare?.serviceCode === option.serviceCode ? 'border-gold text-gold' : 'border-charcoal text-ash'
+                    fare?.serviceCode === option.serviceCode ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
                   }`}
                 >
                   {option.serviceName}
@@ -299,7 +299,7 @@ function FareBlock({ state, fare, onSelectService, onRetry, onChangeOrigin }: Fa
           <div className="flex items-end justify-between">
             <div>
               <p className="text-xs text-ash">Tarifa estimada</p>
-              <p className="text-2xl font-semibold text-platinum">{fare ? formatArs(fare.totalAmount) : '—'}</p>
+              <p className="font-display text-2xl font-bold text-platinum">{fare ? formatArs(fare.totalAmount) : '—'}</p>
             </div>
             <p className="text-xs text-ash">
               {quote.distanceKm.toFixed(1).replace('.', ',')} km · {Math.round(quote.durationMinutes)} min
