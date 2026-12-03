@@ -23,7 +23,7 @@ export function ArrivalView({ trip }: { trip: TripDetail }) {
       </header>
       <div className="mx-auto mt-6 flex max-w-md flex-col gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-platinum">Llegaste a destino</h1>
+          <h1 className="text-2xl font-display font-bold text-platinum">Llegaste a destino</h1>
           <p className="mt-1 text-sm text-ash">¡Gracias por viajar con Transfer Black!</p>
         </div>
         <RatingCard tripId={trip.id} driverFirstName={driverFirstName} existingRating={trip.rating} />

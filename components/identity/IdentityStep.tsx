@@ -85,7 +85,7 @@ export function IdentityStep() {
       <form onSubmit={submit} noValidate className="mx-auto mt-6 flex max-w-md flex-col gap-6">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-gold">Tus datos</p>
-          <h1 className="mt-2 text-2xl font-semibold text-platinum">¿Cómo te llamás?</h1>
+          <h1 className="mt-2 text-2xl font-display font-bold text-platinum">¿Cómo te llamás?</h1>
           <p className="mt-1 text-sm text-ash">Tu chofer va a ver tu nombre y tu celular verificado.</p>
         </div>
 
@@ -108,7 +108,7 @@ export function IdentityStep() {
         <Field label="Celular" htmlFor="phone" error={errors.phone} errorId="phone-error">
           <div className="flex gap-2">
             <span
-              className="flex h-12 shrink-0 items-center whitespace-nowrap rounded-xl bg-field px-3 text-base text-ash"
+              className="flex min-h-[52px] shrink-0 items-center whitespace-nowrap rounded-2xl border border-charcoal bg-field px-3 text-base font-semibold text-ash"
               aria-hidden="true"
             >
               {ARGENTINE_MOBILE_PREFIX}
@@ -218,10 +218,10 @@ export function IdentityStep() {
   );
 }
 
+// El borde de error sale de `aria-invalid` (`field-input`); `invalid` queda para
+// no perderlo si un campo no lo manda.
 function inputClass(invalid: boolean, locked: boolean): string {
-  return `h-12 w-full min-w-0 rounded-xl border bg-field px-4 text-base text-platinum placeholder:text-ash focus:outline-none focus:ring-2 focus:ring-gold ${
-    invalid ? 'border-danger' : 'border-transparent'
-  } ${locked ? 'opacity-60' : ''}`;
+  return `field-input ${invalid ? 'border-danger' : ''} ${locked ? 'opacity-60' : ''}`;
 }
 
 interface FieldProps {
@@ -235,7 +235,7 @@ interface FieldProps {
 function Field({ label, htmlFor, error, errorId, children }: FieldProps) {
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-platinum">
+      <label htmlFor={htmlFor} className="field-label">
         {label}
       </label>
       {children}

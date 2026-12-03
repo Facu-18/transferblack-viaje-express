@@ -169,9 +169,9 @@ export function ChatSheet({ tripId, driverName, socket, onClose }: ChatSheetProp
               maxLength={MAX_LENGTH}
               placeholder="Escribí un mensaje"
               aria-label="Mensaje"
-              className="h-12 min-w-0 flex-1 rounded-xl bg-field px-4 text-base text-platinum placeholder:text-ash focus:outline-none focus:ring-2 focus:ring-gold"
+              className="field-input flex-1"
             />
-            <button type="submit" disabled={!draft.trim()} className="h-12 rounded-xl bg-gold px-4 font-semibold text-obsidian disabled:opacity-40">
+            <button type="submit" disabled={!draft.trim()} className="electrum min-h-[52px] rounded-full px-5 font-bold text-obsidian disabled:opacity-50">
               Enviar
             </button>
           </div>

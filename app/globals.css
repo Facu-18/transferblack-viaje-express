@@ -20,7 +20,81 @@
   --color-field: #211e29;
   --color-danger: #f87171;
 
-  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  /* Titulos, como `Typography` h1-h3 de la app. */
+  --font-display: var(--font-syne), var(--font-dm-sans), ui-sans-serif, sans-serif;
+}
+
+/*
+ * Profundidad de la app (`VisualGradient`): degradados de arriba a abajo sobre las
+ * superficies y el dorado "electrum" de los botones principales. Mismos valores.
+ */
+:root {
+  --gradient-surface: linear-gradient(180deg, #27242f 0%, #1a1820 100%);
+  --gradient-sheet: linear-gradient(180deg, #1e1b25 0%, #16141c 100%);
+  --gradient-electrum: linear-gradient(180deg, #f0d893 0%, #dfbe6a 50%, #bc9a45 100%);
+  --gradient-benefit: linear-gradient(135deg, #2a2418 0%, #16141c 50%, #16141c 100%);
+}
+
+/* Tarjeta: `GlassSurface` de la app. */
+@utility surface-card {
+  border: 1px solid var(--color-charcoal);
+  background: var(--gradient-surface);
+  box-shadow: 0 4px 10px rgb(46 43 56 / 0.18);
+}
+
+/* Hoja inferior y paneles sobre el mapa: `GlassSurface tone="sheet"`. */
+@utility surface-sheet {
+  border: 1px solid var(--color-charcoal);
+  background: var(--gradient-sheet);
+  box-shadow: 0 -4px 16px rgb(10 9 12 / 0.5);
+}
+
+/* Destacado (beneficio, aviso dorado): `GlassSurface tone="benefit"`. */
+@utility surface-benefit {
+  border: 1px solid rgb(223 190 106 / 0.3);
+  background: var(--gradient-benefit);
+}
+
+/* Boton principal: `VIPButton`, pildora dorada con brillo. */
+@utility electrum {
+  border: 1px solid rgb(241 242 246 / 0.2);
+  background: var(--gradient-electrum);
+  box-shadow: 0 3px 8px rgb(223 190 106 / 0.3);
+}
+
+/* Campo de texto: `VIPTextInput`. El borde se vuelve dorado con el foco. */
+@utility field-input {
+  min-height: 52px;
+  width: 100%;
+  min-width: 0;
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--color-charcoal);
+  background: var(--color-field);
+  padding-inline: 1rem;
+  font-size: 1rem;
+  color: var(--color-platinum);
+  outline: none;
+  &::placeholder {
+    color: var(--color-ash);
+  }
+  &:focus {
+    border-color: var(--color-gold);
+  }
+  &[aria-invalid='true'] {
+    border-color: var(--color-danger);
+    background: rgb(248 113 113 / 0.1);
+  }
+}
+
+/* Etiqueta de campo: caption en mayusculas con tracking, como en la app. */
+@utility field-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-ash);
 }
 
 html,

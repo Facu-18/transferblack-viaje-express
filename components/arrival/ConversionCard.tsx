@@ -76,8 +76,8 @@ export function ConversionCard() {
       href={storeLink}
       target="_blank"
       rel="noopener noreferrer"
-      className={`flex h-14 w-full items-center justify-center rounded-2xl px-6 text-base font-semibold ${
-        step === 'done' ? 'bg-gold text-obsidian' : 'border border-charcoal text-platinum'
+      className={`flex min-h-14 w-full items-center justify-center rounded-full px-6 text-base font-bold ${
+        step === 'done' ? 'electrum text-obsidian' : 'surface-card text-platinum'
       }`}
     >
       Descargar la App
@@ -85,7 +85,7 @@ export function ConversionCard() {
   ) : null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-gold/40 bg-gold/5 p-4">
+    <div className="flex flex-col gap-3 rounded-2xl surface-benefit p-4">
       <p className="text-sm font-semibold text-platinum">Guardá tus datos y obtené un beneficio en tu próximo viaje</p>
 
       {step === 'offer' && (
@@ -99,8 +99,8 @@ export function ConversionCard() {
 
       {step === 'form' && (
         <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-          <label className="flex flex-col gap-1 text-sm text-platinum">
-            Mail
+          <label className="flex flex-col gap-2 text-sm text-platinum">
+            <span className="field-label">Mail</span>
             <input
               type="email"
               value={email}
@@ -108,18 +108,18 @@ export function ConversionCard() {
               readOnly={emailLocked}
               autoComplete="email"
               autoCapitalize="none"
-              className={`h-12 rounded-xl bg-field px-4 text-base text-platinum focus:outline-none focus:ring-2 focus:ring-gold ${emailLocked ? 'opacity-60' : ''}`}
+              className={`field-input ${emailLocked ? 'opacity-60' : ''}`}
             />
             {errors.email && <span role="alert" className="text-sm text-danger">{errors.email}</span>}
           </label>
-          <label className="flex flex-col gap-1 text-sm text-platinum">
-            Clave
+          <label className="flex flex-col gap-2 text-sm text-platinum">
+            <span className="field-label">Clave</span>
             <input
               type="password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="new-password"
-              className="h-12 rounded-xl bg-field px-4 text-base text-platinum focus:outline-none focus:ring-2 focus:ring-gold"
+              className="field-input"
             />
             <span className="text-xs text-ash">Mínimo 8 caracteres, con mayúscula, minúscula y número.</span>
             {errors.password && <span role="alert" className="text-sm text-danger">{errors.password}</span>}

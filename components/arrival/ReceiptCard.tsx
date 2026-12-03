@@ -14,11 +14,11 @@ export function ReceiptCard({ trip }: { trip: TripDetail }) {
   const breakdown = trip.fareBreakdown;
 
   return (
-    <div className="rounded-2xl bg-field p-4">
+    <div className="rounded-2xl surface-card p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-xs text-ash">Total · {paymentLabel(trip.paymentMethod)}</p>
-          <p className="text-xl font-semibold text-platinum">{total ? formatArs(total) : '—'}</p>
+          <p className="font-display text-xl font-bold text-platinum">{total ? formatArs(total) : '—'}</p>
         </div>
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="text-sm font-semibold text-gold">
           {open ? 'Ocultar' : 'Ver'}

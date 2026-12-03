@@ -45,15 +45,15 @@ export function SosSheet({ tripId, onClose }: SosSheetProps) {
 
   return (
     <div className="fixed inset-0 z-30 flex items-end bg-obsidian/70" role="dialog" aria-modal="true" aria-label="SOS y soporte">
-      <div className="flex w-full flex-col gap-4 rounded-t-3xl border-t border-charcoal bg-surface px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+      <div className="flex w-full flex-col gap-4 rounded-t-3xl surface-sheet px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
         {step === 'sent' ? (
           <>
-            <h2 className="text-xl font-semibold text-platinum">Alerta enviada</h2>
+            <h2 className="text-xl font-display font-bold text-platinum">Alerta enviada</h2>
             <p className="text-sm text-ash">La central de Transfer Black ya recibió tu alerta. Si estás en peligro, llamá al 911.</p>
           </>
         ) : (
           <>
-            <h2 className="text-xl font-semibold text-platinum">¿Enviar una alerta SOS?</h2>
+            <h2 className="text-xl font-display font-bold text-platinum">¿Enviar una alerta SOS?</h2>
             <p className="text-sm text-ash">
               Avisamos a la central de Transfer Black{step === 'confirm' ? ', con tu ubicación si la compartiste' : ''}. Si estás en
               peligro, llamá al 911.
@@ -67,7 +67,7 @@ export function SosSheet({ tripId, onClose }: SosSheetProps) {
               type="button"
               onClick={() => void send()}
               disabled={step === 'sending'}
-              className="flex h-14 w-full items-center justify-center rounded-2xl bg-danger px-6 text-base font-semibold text-obsidian active:opacity-80 disabled:opacity-40"
+              className="flex min-h-14 w-full items-center justify-center rounded-full bg-danger px-6 text-base font-semibold text-obsidian active:opacity-80 disabled:opacity-40"
             >
               {step === 'sending' ? 'Enviando…' : step === 'failed' ? 'Reintentar alerta' : 'Enviar alerta SOS'}
             </button>
@@ -82,13 +82,13 @@ export function SosSheet({ tripId, onClose }: SosSheetProps) {
               href={`https://wa.me/${line.whatsapp}?text=${encodeURIComponent(`Hola, necesito ayuda con mi viaje ${tripId}`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-12 items-center justify-between rounded-xl border border-charcoal px-4 text-sm text-platinum"
+              className="flex min-h-12 items-center justify-between rounded-2xl surface-card px-4 text-sm text-platinum"
             >
               <span>WhatsApp · {line.label}</span>
               <span className="text-gold">Escribir</span>
             </a>
           ))}
-          <a href="tel:911" className="flex h-12 items-center justify-between rounded-xl border border-charcoal px-4 text-sm text-platinum">
+          <a href="tel:911" className="flex min-h-12 items-center justify-between rounded-2xl surface-card px-4 text-sm text-platinum">
             <span>Emergencias</span>
             <span className="text-danger">Llamar al 911</span>
           </a>

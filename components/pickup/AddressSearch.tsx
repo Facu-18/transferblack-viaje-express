@@ -124,7 +124,7 @@ export function AddressSearch({
           onChange={(event) => setQuery(event.target.value)}
           placeholder={placeholder}
           aria-label={label}
-          className="h-12 w-full rounded-xl bg-field px-4 text-base text-platinum placeholder:text-ash focus:outline-none focus:ring-2 focus:ring-gold"
+          className="field-input"
         />
       </div>
 
