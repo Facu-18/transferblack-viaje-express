@@ -10,7 +10,6 @@ import { Spinner } from '@/components/ui/Spinner';
 import { useExpressIdentity } from '@/hooks/useExpressIdentity';
 import { privacyUrl, termsUrl } from '@/lib/config';
 import { STEP_PATHS } from '@/lib/express-flow';
-import { normalizeEmail } from '@/lib/identity/email';
 import { channelLabel } from '@/lib/identity/express-identity-api';
 import { ARGENTINE_MOBILE_PREFIX } from '@/lib/identity/phone';
 import { readPickup } from '@/lib/pickup/pickup-storage';
@@ -87,11 +86,7 @@ export function IdentityStep() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-gold">Tus datos</p>
           <h1 className="mt-2 text-2xl font-semibold text-platinum">¿Cómo te llamás?</h1>
-          <p className="mt-1 text-sm text-ash">
-            {identity.channel === 'email'
-              ? 'Te mandamos un código al mail para confirmar que sos vos. Tu chofer va a ver tu nombre y tu celular.'
-              : 'Tu chofer va a ver tu nombre y tu celular verificado.'}
-          </p>
+          <p className="mt-1 text-sm text-ash">Tu chofer va a ver tu nombre y tu celular verificado.</p>
         </div>
 
         <Field label="Nombre y apellido" htmlFor="name" error={errors.name} errorId="name-error">
@@ -136,35 +131,12 @@ export function IdentityStep() {
           </div>
         </Field>
 
-        {identity.channel === 'email' && (
-          <Field label="Mail" htmlFor="email" error={errors.email} errorId="email-error">
-            <input
-              id="email"
-              type="email"
-              inputMode="email"
-              value={identity.email}
-              onChange={(event) => identity.setEmail(event.target.value)}
-              readOnly={locked}
-              autoComplete="email"
-              autoCapitalize="none"
-              spellCheck={false}
-              enterKeyHint="send"
-              placeholder="lucia@mail.com"
-              aria-invalid={errors.email ? true : undefined}
-              aria-describedby={errors.email ? 'email-error' : undefined}
-              className={inputClass(Boolean(errors.email), locked)}
-            />
-          </Field>
-        )}
-
         {sent && (
           <div className="flex flex-col gap-3">
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm text-ash">
-                Código enviado por {channelLabel(sent.channel)} {sent.channel === 'email' ? 'a' : 'al'}{' '}
-                <span className="break-all text-platinum">
-                  {sent.channel === 'email' ? normalizeEmail(identity.email) : formatPhone(sent.phoneE164)}
-                </span>
+                Código enviado por {channelLabel(sent.channel)} al{' '}
+                <span className="whitespace-nowrap text-platinum">{formatPhone(sent.phoneE164)}</span>
               </p>
               <button type="button" onClick={identity.editDetails} className="shrink-0 text-sm font-semibold text-gold">
                 Cambiar
@@ -232,7 +204,7 @@ export function IdentityStep() {
           ) : (
             <Button
               type="submit"
-              disabled={identity.channel === null || identity.sending || identity.blockedSeconds > 0}
+              disabled={identity.sending || identity.blockedSeconds > 0}
             >
               {identity.sending ? 'Enviando código…' : 'Enviar código'}
             </Button>

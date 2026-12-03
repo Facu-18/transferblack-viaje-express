@@ -1,17 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { useSecondsUntil } from '@/hooks/useSecondsUntil';
-import { normalizeEmail, validateEmail } from '@/lib/identity/email';
 import { cleanFullName, validateFullName } from '@/lib/identity/full-name';
-import {
-  getOtpChannel,
-  sendExpressOtp,
-  verifyExpressOtp,
-  type OtpChannel,
-  type OtpSent,
-} from '@/lib/identity/express-identity-api';
+import { sendExpressOtp, verifyExpressOtp, type OtpSent } from '@/lib/identity/express-identity-api';
 import { sendCodeError, verifyCodeError, type CodeError } from '@/lib/identity/otp-errors';
 import { normalizeArgentineMobile } from '@/lib/identity/phone';
 import { emptyPin, isPinComplete } from '@/lib/identity/pin';
@@ -22,15 +15,12 @@ import { emptyPin, isPinComplete } from '@/lib/identity/pin';
  */
 const RESEND_COOLDOWN_MS = 60_000;
 
-type FieldErrors = Partial<Record<'name' | 'phone' | 'email' | 'code' | 'form', string>>;
+type FieldErrors = Partial<Record<'name' | 'phone' | 'code' | 'form', string>>;
 
-/** Paso 2: nombre, celular (y mail si el codigo sale por mail), PIN y consentimiento. */
+/** Paso 2: nombre, celular, PIN por SMS y consentimiento. */
 export function useExpressIdentity(onVerified: () => void) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  // `null` mientras se consulta el canal al backend.
-  const [channel, setChannel] = useState<OtpChannel | null>(null);
   const [sent, setSent] = useState<OtpSent | null>(null);
   const [pin, setPin] = useState<string[]>(emptyPin);
   const [accepted, setAccepted] = useState(false);
@@ -44,29 +34,12 @@ export function useExpressIdentity(onVerified: () => void) {
   const resendSeconds = useSecondsUntil(resendAt);
   const blockedSeconds = useSecondsUntil(blockedUntil);
 
-  // El backend decide el canal. Si la consulta falla se asume SMS, y si el
-  // backend responde que falta el mail (EMAIL_REQUIRED) se pasa a pedirlo.
-  useEffect(() => {
-    let cancelled = false;
-    getOtpChannel()
-      .then((value) => {
-        if (!cancelled) setChannel(value);
-      })
-      .catch(() => {
-        if (!cancelled) setChannel('sms');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   function applyError(error: CodeError) {
     if (error.kind === 'rate_limited') {
       setBlockedUntil(Date.now() + error.retryAfterSeconds * 1000);
       setErrors({});
       return;
     }
-    if (error.field === 'email') setChannel('email');
     if (error.clearCode) setPin(emptyPin());
     setErrors({ [error.field ?? 'form']: error.message });
   }
@@ -74,21 +47,15 @@ export function useExpressIdentity(onVerified: () => void) {
   async function sendCode() {
     const nameError = validateFullName(name);
     const phoneE164 = normalizeArgentineMobile(phone);
-    const emailError = channel === 'email' ? validateEmail(email) : null;
     const nextErrors: FieldErrors = {};
     if (nameError) nextErrors.name = nameError;
     if (!phoneE164) nextErrors.phone = 'Ingresá un celular argentino válido, ej. 351 555 0192.';
-    if (emailError) nextErrors.email = emailError;
     setErrors(nextErrors);
-    if (nameError || !phoneE164 || emailError) return;
+    if (nameError || !phoneE164) return;
 
     setSending(true);
     try {
-      const result = await sendExpressOtp(
-        cleanFullName(name),
-        phoneE164,
-        channel === 'email' ? normalizeEmail(email) : undefined,
-      );
+      const result = await sendExpressOtp(cleanFullName(name), phoneE164);
       setSent(result);
       setPin(emptyPin());
       setResendAt(Date.now() + RESEND_COOLDOWN_MS);
@@ -129,9 +96,6 @@ export function useExpressIdentity(onVerified: () => void) {
     setName,
     phone,
     setPhone,
-    email,
-    setEmail,
-    channel,
     sent,
     pin,
     setPin: updatePin,
