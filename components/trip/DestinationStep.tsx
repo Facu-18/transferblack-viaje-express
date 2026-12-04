@@ -18,7 +18,7 @@ import { readPickup, savePickup } from '@/lib/pickup/pickup-storage';
 import { sessionPlacesSearcher, type Place, type SearchedPlace } from '@/lib/places/places-api';
 import { formatArs } from '@/lib/rides/money';
 import type { FareOption } from '@/lib/rides/rides-api';
-import { PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
+import { DEFAULT_PAYMENT_OPTION, PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
 import { hasSession } from '@/lib/session/express-session';
 import { readDestination, saveActiveTrip, saveDestination } from '@/lib/trip/trip-storage';
 
@@ -67,7 +67,7 @@ function TripPlanner() {
   const [destination, setDestination] = useState<Place | null>(() => readDestination());
   const [editing, setEditing] = useState<Editing>(() => (readDestination() ? null : 'destination'));
   const [serviceCode, setServiceCode] = useState<string | null>(null);
-  const [payment, setPayment] = useState<PaymentOption>('mercado_pago');
+  const [payment, setPayment] = useState<PaymentOption>(DEFAULT_PAYMENT_OPTION);
 
   // `useConfirmRide` necesita `requote` y `useRideQuote` necesita saber si la confirmacion quedo
   // incierta: el requote se pasa por ref para romper la dependencia circular.

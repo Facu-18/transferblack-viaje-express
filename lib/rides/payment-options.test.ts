@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { PAYMENT_OPTIONS, paymentLabel, toPaymentType } from '@/lib/rides/payment-options';
+import { DEFAULT_PAYMENT_OPTION, PAYMENT_OPTIONS, paymentLabel, toPaymentType } from '@/lib/rides/payment-options';
 
 describe('medios de pago del paso 3', () => {
-  it('ofrece Mercado Pago, Tarjeta y Efectivo', () => {
-    expect(PAYMENT_OPTIONS.map((option) => option.label)).toEqual(['Mercado Pago', 'Tarjeta', 'Efectivo']);
+  it('ofrece Efectivo, Mercado Pago y Tarjeta, en ese orden', () => {
+    expect(PAYMENT_OPTIONS.map((option) => option.label)).toEqual(['Efectivo', 'Mercado Pago', 'Tarjeta']);
+  });
+
+  it('arranca con Efectivo elegido', () => {
+    expect(DEFAULT_PAYMENT_OPTION).toBe('cash');
   });
 
   // Tarjeta va por el mismo checkout de Mercado Pago (el backend acepta credito, debito y

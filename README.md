@@ -83,7 +83,7 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   servicio; la elección se recuerda por `service_type.code`. Cambiar partida o destino recotiza, y
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
-- Pago: Mercado Pago (`account_money`) o efectivo (`cash`); un viaje exprés no acepta otros.
+- Pago: efectivo (`cash`, elegido por defecto) o Mercado Pago (`account_money`); un viaje exprés no acepta otros.
 - `POST /rides/:id/confirm` con `Idempotency-Key`: una por intento (borrador + tarifa + pago).
   Reintentar el mismo intento tras un corte reusa la clave; recotizar o cambiar el pago genera otra.
 - Errores: `OUT_OF_COVERAGE`, `RATE_LIMIT_EXCEEDED` (cuenta regresiva), `FARE_QUOTE_EXPIRED`
@@ -163,7 +163,7 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
 
 ## Medios de pago
 
-Mercado Pago, **Tarjeta** y Efectivo. Tarjeta va por el mismo checkout de Mercado Pago
+Efectivo (elegido por defecto), Mercado Pago y **Tarjeta**, en ese orden. Tarjeta va por el mismo checkout de Mercado Pago
 (`account_money`; el backend acepta crédito, débito y prepaga ahí): comparte la `Idempotency-Key`
 con Mercado Pago, así que alternar entre los dos nunca crea dos pagos.
 
