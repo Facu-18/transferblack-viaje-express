@@ -49,7 +49,7 @@ export function useExpressIdentity(onVerified: () => void) {
     const phoneE164 = normalizeArgentineMobile(phone);
     const nextErrors: FieldErrors = {};
     if (nameError) nextErrors.name = nameError;
-    if (!phoneE164) nextErrors.phone = 'Ingresá un celular argentino válido, ej. 351 555 0192.';
+    if (!phoneE164) nextErrors.phone = 'Ingresá un celular válido: revisá el país y el número (en Argentina, ej. 351 555 0192).';
     setErrors(nextErrors);
     if (nameError || !phoneE164) return;
 

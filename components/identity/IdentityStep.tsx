@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore, type FormEvent } from 'react';
 
+import { PhoneField } from '@/components/identity/PhoneField';
 import { PinInput } from '@/components/identity/PinInput';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
@@ -11,19 +12,13 @@ import { useExpressIdentity } from '@/hooks/useExpressIdentity';
 import { privacyUrl, termsUrl } from '@/lib/config';
 import { STEP_PATHS } from '@/lib/express-flow';
 import { channelLabel } from '@/lib/identity/express-identity-api';
-import { ARGENTINE_MOBILE_PREFIX } from '@/lib/identity/phone';
+import { formatPhoneE164 } from '@/lib/identity/phone';
 import { readPickup } from '@/lib/pickup/pickup-storage';
 import { hasSession } from '@/lib/session/express-session';
 
 type Access = 'pending' | 'no_pickup' | 'verified' | 'open';
 
 const subscribeNothing = () => () => {};
-
-/** "+5493515550192" -> "+54 9 351 555 0192", para mostrar a donde se mando el codigo. */
-function formatPhone(phoneE164: string): string {
-  const local = phoneE164.replace(/^\+549/, '');
-  return `${ARGENTINE_MOBILE_PREFIX} ${local.slice(0, 3)} ${local.slice(3, 6)} ${local.slice(6)}`;
-}
 
 /**
  * Paso 2 de la web expres: identidad con nombre, celular y PIN, y aceptacion
@@ -106,29 +101,13 @@ export function IdentityStep() {
         </Field>
 
         <Field label="Celular" htmlFor="phone" error={errors.phone} errorId="phone-error">
-          <div className="flex gap-2">
-            <span
-              className="flex min-h-[52px] shrink-0 items-center whitespace-nowrap rounded-2xl border border-charcoal bg-field px-3 text-base font-semibold text-ash"
-              aria-hidden="true"
-            >
-              {ARGENTINE_MOBILE_PREFIX}
-            </span>
-            <input
-              id="phone"
-              type="tel"
-              inputMode="tel"
-              value={identity.phone}
-              onChange={(event) => identity.setPhone(event.target.value)}
-              readOnly={locked}
-              autoComplete="tel-national"
-              enterKeyHint="send"
-              placeholder="351 555 0192"
-              aria-label={`Celular, después del ${ARGENTINE_MOBILE_PREFIX}`}
-              aria-invalid={errors.phone ? true : undefined}
-              aria-describedby={errors.phone ? 'phone-error' : undefined}
-              className={inputClass(Boolean(errors.phone), locked)}
-            />
-          </div>
+          <PhoneField
+            id="phone"
+            onChange={identity.setPhone}
+            locked={locked}
+            invalid={Boolean(errors.phone)}
+            describedBy={errors.phone ? 'phone-error' : undefined}
+          />
         </Field>
 
         {sent && (
@@ -136,7 +115,7 @@ export function IdentityStep() {
             <div className="flex items-start justify-between gap-3">
               <p className="text-sm text-ash">
                 Código enviado por {channelLabel(sent.channel)} al{' '}
-                <span className="whitespace-nowrap text-platinum">{formatPhone(sent.phoneE164)}</span>
+                <span className="whitespace-nowrap text-platinum">{formatPhoneE164(sent.phoneE164)}</span>
               </p>
               <button type="button" onClick={identity.editDetails} className="shrink-0 text-sm font-semibold text-gold">
                 Cambiar

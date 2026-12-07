@@ -77,7 +77,7 @@ export function sendCodeError(error: unknown): CodeError {
     case 'RATE_LIMIT_EXCEEDED':
       return rateLimited(error);
     case 'PHONE_INVALID':
-      return { kind: 'message', field: 'phone', message: 'Ese número no es un celular argentino válido.' };
+      return { kind: 'message', field: 'phone', message: 'Ese número no es un celular válido. Revisá el país y el número.' };
     // Backend configurado con EXPRESS_OTP_CHANNEL=email: la web ya no pide mail, la persona no puede arreglarlo.
     case 'EMAIL_REQUIRED':
       return { kind: 'message', message: SERVER_MESSAGE };
