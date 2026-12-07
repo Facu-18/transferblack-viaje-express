@@ -85,7 +85,7 @@ describe('mensajes de error del codigo', () => {
     expect(sendCodeError(apiError(400, 'PHONE_INVALID'))).toEqual({
       kind: 'message',
       field: 'phone',
-      message: 'Ese número no es un celular argentino válido.',
+      message: 'Ese número no es un celular válido. Revisá el país y el número.',
     });
   });
 
