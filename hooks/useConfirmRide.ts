@@ -8,6 +8,7 @@ import { STEP_PATHS, tripPath } from '@/lib/express-flow';
 import { createIdempotencyKeys } from '@/lib/rides/idempotency';
 import { activeTripIdOf, confirmErrorMessage, confirmNeedsRequote, isSessionError } from '@/lib/rides/ride-errors';
 import { confirmRide, getTrip, type FareOption, type PaymentType } from '@/lib/rides/rides-api';
+import { preferencesKey, type ExpressTripPreference } from '@/lib/rides/trip-preferences';
 import { mustNotRequote } from '@/lib/rides/trip-guard';
 import { saveActiveTrip } from '@/lib/trip/trip-storage';
 
@@ -64,14 +65,25 @@ export function useConfirmRide(requote: () => void) {
     }
   }
 
-  async function confirm(tripId: string, fare: FareOption, payment: PaymentType) {
+  async function confirm(
+    tripId: string,
+    fare: FareOption,
+    payment: PaymentType,
+    preferences: readonly ExpressTripPreference[] = [],
+  ) {
     if (inFlightRef.current) return;
     inFlightRef.current = true;
     setConfirming(true);
     setError(null);
 
     try {
-      const ride = await confirmRide(tripId, fare.id, payment, keys.keyFor(`${tripId}|${fare.id}|${payment}`));
+      const ride = await confirmRide(
+        tripId,
+        fare.id,
+        payment,
+        preferences,
+        keys.keyFor(`${tripId}|${fare.id}|${payment}|${preferencesKey(preferences)}`),
+      );
       keys.reset();
       // Desde aca el paso 3 no cotiza otro viaje hasta que este termine o se cancele.
       saveActiveTrip(ride.tripId);

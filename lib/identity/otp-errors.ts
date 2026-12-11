@@ -34,6 +34,12 @@ function accountError(code: string): CodeError | null {
         field: 'phone',
         message: 'Ese celular está registrado como chofer o administrador. Para pedir un viaje usá otro número.',
       };
+    case 'ACCOUNT_SUSPENDED':
+      return {
+        kind: 'message',
+        field: 'phone',
+        message: 'La cuenta de este celular está suspendida. Escribinos para resolverlo.',
+      };
     case 'ACCOUNT_NOT_ACTIVE':
       return {
         kind: 'message',

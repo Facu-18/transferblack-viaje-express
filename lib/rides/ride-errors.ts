@@ -63,6 +63,8 @@ export function confirmErrorMessage(error: unknown): string {
         return MP_UNAVAILABLE;
       case 'PAYMENT_METHOD_NOT_ALLOWED':
         return 'Ese medio de pago no está disponible. Elegí Mercado Pago o efectivo.';
+      case 'ACCOUNT_SUSPENDED':
+        return 'Tu cuenta está suspendida. Escribinos por WhatsApp para resolverlo.';
       case 'INVALID_TRIP_TRANSITION':
       case 'FARE_QUOTE_NOT_FOUND':
       case 'TRIP_NOT_FOUND':

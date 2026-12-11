@@ -107,6 +107,14 @@ describe('mensajes de error del codigo', () => {
     });
   });
 
+  it('al enviar, la cuenta suspendida tiene su mensaje', () => {
+    expect(sendCodeError(apiError(403, 'ACCOUNT_SUSPENDED'))).toEqual({
+      kind: 'message',
+      field: 'phone',
+      message: 'La cuenta de este celular está suspendida. Escribinos para resolverlo.',
+    });
+  });
+
   it('al enviar, la cuenta inactiva tambien tiene su mensaje', () => {
     expect(sendCodeError(apiError(403, 'ACCOUNT_NOT_ACTIVE'))).toEqual({
       kind: 'message',

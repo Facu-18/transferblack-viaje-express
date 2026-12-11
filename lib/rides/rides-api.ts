@@ -1,6 +1,7 @@
 import type { LatLng } from '@/lib/geo/lat-lng';
 import { decodePolyline } from '@/lib/rides/polyline';
 import type { Place } from '@/lib/places/places-api';
+import type { ExpressTripPreference } from '@/lib/rides/trip-preferences';
 import { authorizedRequest } from '@/lib/session/express-session';
 
 /** Viajes de la web expres, siempre con la sesion expres (el backend marca `source=express_qr`). */
@@ -95,10 +96,27 @@ export interface ConfirmedRide {
  * si se reintenta el mismo intento (por ejemplo tras un corte de red) va la
  * misma, para que el backend no cree un segundo pago.
  */
+/**
+ * Cuerpo de `POST /rides/:id/confirm`. Sin preferencias elegidas no se manda
+ * `preferences` (el pedido queda igual que antes); con alguna, el viaje usa esa lista.
+ */
+export function confirmRideBody(
+  fareQuoteId: string,
+  payment: PaymentType,
+  preferences: readonly ExpressTripPreference[],
+) {
+  return {
+    fare_quote_id: fareQuoteId,
+    payment: { type: payment },
+    ...(preferences.length > 0 ? { preferences: [...preferences] } : {}),
+  };
+}
+
 export async function confirmRide(
   tripId: string,
   fareQuoteId: string,
   payment: PaymentType,
+  preferences: readonly ExpressTripPreference[],
   idempotencyKey: string,
 ): Promise<ConfirmedRide> {
   const dto = await authorizedRequest<{
@@ -107,7 +125,7 @@ export async function confirmRide(
   }>(`/rides/${encodeURIComponent(tripId)}/confirm`, {
     method: 'POST',
     headers: { 'Idempotency-Key': idempotencyKey },
-    body: { fare_quote_id: fareQuoteId, payment: { type: payment } },
+    body: confirmRideBody(fareQuoteId, payment, preferences),
   });
   return { tripId: dto.trip.id, status: dto.trip.status, checkoutUrl: dto.payment?.checkout_url ?? null };
 }

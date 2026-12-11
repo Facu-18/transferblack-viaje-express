@@ -84,10 +84,16 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
 - Pago: efectivo (`cash`, elegido por defecto) o Mercado Pago (`account_money`); un viaje exprés no acepta otros.
-- `POST /rides/:id/confirm` con `Idempotency-Key`: una por intento (borrador + tarifa + pago).
-  Reintentar el mismo intento tras un corte reusa la clave; recotizar o cambiar el pago genera otra.
+- Preferencias del viaje (`lib/rides/trip-preferences.ts`): chips con ícono para Chofer mujer, Viajo con
+  mascota y Aire acondicionado. Las elegidas viajan en `preferences` del confirm; sin ninguna, el confirm
+  no manda el campo y queda igual que antes. La cuenta exprés no tiene género cargado: el backend solo
+  ofrece el viaje a choferes sin preferencia de género del pasajero.
+- `POST /rides/:id/confirm` con `Idempotency-Key`: una por intento (borrador + tarifa + pago +
+  preferencias). Reintentar el mismo intento tras un corte reusa la clave; recotizar o cambiar el pago o
+  las preferencias genera otra.
 - Errores: `OUT_OF_COVERAGE`, `RATE_LIMIT_EXCEEDED` (cuenta regresiva), `FARE_QUOTE_EXPIRED`
-  (recotiza), `PAYMENT_REJECTED`, Mercado Pago no disponible.
+  (recotiza), `PAYMENT_REJECTED`, Mercado Pago no disponible, `ACCOUNT_SUSPENDED` (también al pedir el
+  código por SMS).
 
 ## Viaje confirmado (`/viaje/{tripId}`)
 
