@@ -84,10 +84,13 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
 - Pago: efectivo (`cash`, elegido por defecto) o Mercado Pago (`account_money`); un viaje exprés no acepta otros.
-- Preferencias del viaje (`lib/rides/trip-preferences.ts`): chips con ícono para Chofer mujer, Viajo con
-  mascota y Aire acondicionado. Las elegidas viajan en `preferences` del confirm; sin ninguna, el confirm
-  no manda el campo y queda igual que antes. La cuenta exprés no tiene género cargado: el backend solo
-  ofrece el viaje a choferes sin preferencia de género del pasajero.
+- Preferencias del viaje (`TripPreferencesPicker`, lógica en `lib/rides/trip-preferences.ts`): selección
+  múltiple con ícono para Aire acondicionado y Viajo con mascota, y una sola opción para la charla
+  (Indistinto, Me gusta charlar o Viaje en silencio). Las elegidas viajan en `preferences` del confirm; sin
+  ninguna, el confirm no manda el campo y queda igual que antes.
+- **Sin "Chofer mujer":** es solo para pasajeras con género Femenino y la cuenta exprés no tiene género
+  cargado, así que el backend la rechaza (422 `FEMALE_DRIVER_PREFERENCE_NOT_ALLOWED`). Por lo mismo, el
+  backend solo ofrece el viaje exprés a choferes sin preferencia de género del pasajero.
 - `POST /rides/:id/confirm` con `Idempotency-Key`: una por intento (borrador + tarifa + pago +
   preferencias). Reintentar el mismo intento tras un corte reusa la clave; recotizar o cambiar el pago o
   las preferencias genera otra.

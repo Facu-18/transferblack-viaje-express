@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AddressSearch } from '@/components/pickup/AddressSearch';
 import { ActiveTripGate } from '@/components/trip/ActiveTripGate';
 import { RouteMap } from '@/components/trip/RouteMap';
+import { TripPreferencesPicker } from '@/components/trip/TripPreferencesPicker';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
 import { useConfirmRide } from '@/hooks/useConfirmRide';
@@ -18,7 +19,7 @@ import { readPickup, savePickup } from '@/lib/pickup/pickup-storage';
 import { sessionPlacesSearcher, type Place, type SearchedPlace } from '@/lib/places/places-api';
 import { formatArs } from '@/lib/rides/money';
 import type { FareOption } from '@/lib/rides/rides-api';
-import { EXPRESS_TRIP_PREFERENCES, toggleTripPreference, type ExpressTripPreference } from '@/lib/rides/trip-preferences';
+import type { ExpressTripPreference } from '@/lib/rides/trip-preferences';
 import { DEFAULT_PAYMENT_OPTION, PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
 import { hasSession } from '@/lib/session/express-session';
 import { readDestination, saveActiveTrip, saveDestination } from '@/lib/trip/trip-storage';
@@ -49,47 +50,6 @@ export function DestinationStep() {
       <TripPlanner />
     </ActiveTripGate>
   );
-}
-
-/** Iconos de los chips de preferencias (trazo, heredan el color del texto). */
-function PreferenceIcon({ code }: { code: ExpressTripPreference }) {
-  const common = {
-    width: 16,
-    height: 16,
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: 2,
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    'aria-hidden': true,
-  };
-  switch (code) {
-    case 'female_driver':
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="9" r="5" />
-          <path d="M12 14v7M9 18h6" />
-        </svg>
-      );
-    case 'pet':
-      return (
-        <svg {...common}>
-          <circle cx="5.5" cy="10" r="1.8" />
-          <circle cx="9.5" cy="5.5" r="1.8" />
-          <circle cx="14.5" cy="5.5" r="1.8" />
-          <circle cx="18.5" cy="10" r="1.8" />
-          <path d="M12 12c-2.8 0-5 2.6-5 5 0 1.7 1.3 3 3 3h4c1.7 0 3-1.3 3-3 0-2.4-2.2-5-5-5z" />
-        </svg>
-      );
-    case 'air_conditioning':
-      return (
-        <svg {...common}>
-          <path d="M12 2v20M4.9 6.5l14.2 11M4.9 17.5l14.2-11" />
-          <path d="M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5" />
-        </svg>
-      );
-  }
 }
 
 function Loading({ label = 'Cargando…' }: { label?: string }) {
@@ -219,28 +179,13 @@ function TripPlanner() {
         )}
 
         {quote && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Preferencias del viaje">
-            {EXPRESS_TRIP_PREFERENCES.map((option) => {
-              const active = preferences.includes(option.code);
-              return (
-                <button
-                  key={option.code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    clearError();
-                    setPreferences((current) => toggleTripPreference(current, option.code));
-                  }}
-                  className={`flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-semibold transition ${
-                    active ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
-                  }`}
-                >
-                  <PreferenceIcon code={option.code} />
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          <TripPreferencesPicker
+            value={preferences}
+            onChange={(next) => {
+              clearError();
+              setPreferences(next);
+            }}
+          />
         )}
 
         {confirmError && (
