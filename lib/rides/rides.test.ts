@@ -113,6 +113,12 @@ describe('errores al confirmar', () => {
     expect(confirmErrorMessage(apiError(status, code))).toBe(message);
   });
 
+  it('cuenta suspendida (403 ACCOUNT_SUSPENDED) tiene su propio mensaje', () => {
+    expect(confirmErrorMessage(apiError(403, 'ACCOUNT_SUSPENDED'))).toBe(
+      'Tu cuenta está suspendida. Escribinos por WhatsApp para resolverlo.',
+    );
+  });
+
   it('sin conexion pide reintentar', () => {
     expect(confirmErrorMessage(apiError(0, 'TIMEOUT'))).toBe(
       'No pudimos confirmar el viaje. Revisá tu conexión e intentá de nuevo.',
