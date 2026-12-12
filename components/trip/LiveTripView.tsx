@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client';
 
 import { CancelTrip } from '@/components/trip/CancelTrip';
 import { ChatSheet } from '@/components/trip/ChatSheet';
+import { DriverVehicleRow } from '@/components/trip/DriverVehicleRow';
 import { SosSheet } from '@/components/trip/SosSheet';
 import { TrackingMap } from '@/components/trip/TrackingMap';
 import type { LatLng } from '@/lib/geo/lat-lng';
@@ -80,37 +81,7 @@ export function LiveTripView({ trip, driverLocation, eta, route, connected, sock
           <p className="mt-1 text-sm text-ash">{subtitle}</p>
         </div>
 
-        {trip.driver && (
-          <div className="flex items-center gap-3 rounded-2xl surface-card p-4">
-            {trip.driver.avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- avatar externo del backend, sin optimizar.
-              <img src={trip.driver.avatarUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
-            ) : (
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-charcoal text-lg font-semibold text-gold" aria-hidden="true">
-                {trip.driver.name.charAt(0)}
-              </span>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-platinum">{trip.driver.name}</p>
-              {trip.driver.ratingAverage !== null && (
-                <p className="text-xs text-ash">
-                  <span className="text-gold">★</span> {trip.driver.ratingAverage.toFixed(2).replace('.', ',')}
-                  {trip.driver.ratingCount > 0 ? ` · ${trip.driver.ratingCount} calificaciones` : ''}
-                </p>
-              )}
-              {trip.vehicle?.model && (
-                <p className="truncate text-xs text-ash">
-                  {[trip.vehicle.model, trip.vehicle.color].filter(Boolean).join(', ')}
-                </p>
-              )}
-            </div>
-            {trip.vehicle?.plate && (
-              <span className="rounded-lg border border-platinum/60 px-2 py-1 font-mono text-sm font-semibold tracking-widest text-platinum">
-                {trip.vehicle.plate}
-              </span>
-            )}
-          </div>
-        )}
+        {trip.driver && <DriverVehicleRow driver={trip.driver} vehicle={trip.vehicle} />}
 
         <div className="grid grid-cols-2 gap-2">
           <button type="button" onClick={() => setSheet('chat')} className="min-h-12 rounded-full surface-card text-sm font-semibold text-platinum active:bg-field">

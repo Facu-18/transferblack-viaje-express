@@ -1,11 +1,14 @@
 'use client';
 
+import type { ReactNode } from 'react';
+
 import {
   CONVERSATION_OPTIONS,
   EXPRESS_TRIP_PREFERENCES,
   conversationOf,
   toggleTripPreference,
   withConversation,
+  type Conversation,
   type ExpressTripPreference,
   type ExpressToggle,
 } from '@/lib/rides/trip-preferences';
@@ -16,70 +19,74 @@ interface TripPreferencesPickerProps {
 }
 
 /**
- * Preferencias del viaje expres: seleccion multiple (aire, mascota) y una sola
- * opcion para la charla. Opcionales: sin tocar nada, el confirm no cambia.
+ * Preferencias del viaje expres como pastillas tipo tab: un toque prende o
+ * apaga cada una. Aire y mascota se combinan; charlar y silencio se excluyen
+ * (elegir una cambia la otra, y tocar la elegida la desmarca). Opcionales: sin
+ * tocar nada, el confirm no cambia.
  */
 export function TripPreferencesPicker({ value, onChange }: TripPreferencesPickerProps) {
   const conversation = conversationOf(value);
   const count = value.length;
+  const conversationChoices = CONVERSATION_OPTIONS.filter(
+    (option): option is { value: Conversation; label: string } => option.value !== 'any',
+  );
 
   return (
-    <fieldset className="flex flex-col gap-3 rounded-2xl border border-charcoal bg-field/60 p-4">
+    <fieldset className="flex flex-col gap-3">
       <legend className="sr-only">Preferencias del viaje</legend>
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-sm font-semibold text-platinum">Preferencias del viaje</p>
         <p className="text-xs text-ash">{count > 0 ? `${count} elegida${count > 1 ? 's' : ''}` : 'Opcional'}</p>
       </div>
-      <p className="-mt-2 text-xs text-ash">Tu chofer las ve antes de salir a buscarte.</p>
 
-      <div className="grid grid-cols-2 gap-2">
-        {EXPRESS_TRIP_PREFERENCES.map((option) => {
-          const checked = value.includes(option.code);
-          return (
-            <button
-              key={option.code}
-              type="button"
-              role="checkbox"
-              aria-checked={checked}
-              onClick={() => onChange(toggleTripPreference(value, option.code))}
-              className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-left text-sm font-semibold transition ${
-                checked ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-obsidian/40 text-ash'
-              }`}
-            >
-              <ToggleIcon code={option.code} />
-              <span className="flex-1">{option.label}</span>
-              <CheckMark checked={checked} />
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap gap-2">
+        {EXPRESS_TRIP_PREFERENCES.map((option) => (
+          <PreferencePill
+            key={option.code}
+            label={option.label}
+            icon={<ToggleIcon code={option.code} />}
+            selected={value.includes(option.code)}
+            onPress={() => onChange(toggleTripPreference(value, option.code))}
+          />
+        ))}
+        {conversationChoices.map((option) => (
+          <PreferencePill
+            key={option.value}
+            label={option.label}
+            icon={option.value === 'quiet' ? <QuietIcon /> : <ChatIcon />}
+            selected={conversation === option.value}
+            onPress={() => onChange(withConversation(value, conversation === option.value ? 'any' : option.value))}
+          />
+        ))}
       </div>
-
-      <div className="flex flex-col gap-2">
-        <p className="flex items-center gap-2 text-xs font-semibold text-ash">
-          <ChatIcon />
-          Charla durante el viaje
-        </p>
-        <div className="grid grid-cols-3 gap-1 rounded-xl border border-charcoal bg-obsidian/40 p-1" role="radiogroup" aria-label="Charla durante el viaje">
-          {CONVERSATION_OPTIONS.map((option) => {
-            const selected = conversation === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => onChange(withConversation(value, option.value))}
-                className={`min-h-10 rounded-lg px-2 text-xs font-semibold transition ${
-                  selected ? 'bg-gold/15 text-gold' : 'text-ash'
-                }`}
-              >
-                {option.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      <p className="text-xs text-ash">Tu chofer las ve antes de salir a buscarte.</p>
     </fieldset>
+  );
+}
+
+function PreferencePill({
+  label,
+  icon,
+  selected,
+  onPress,
+}: {
+  label: string;
+  icon: ReactNode;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onPress}
+      className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition active:scale-[0.97] ${
+        selected ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field/60 text-ash'
+      }`}
+    >
+      {icon}
+      {label}
+    </button>
   );
 }
 
@@ -114,24 +121,17 @@ function ToggleIcon({ code }: { code: ExpressToggle }) {
 
 function ChatIcon() {
   return (
-    <svg width="14" height="14" viewBox="0 0 24 24" {...STROKE}>
+    <svg width="16" height="16" viewBox="0 0 24 24" {...STROKE}>
       <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
     </svg>
   );
 }
 
-function CheckMark({ checked }: { checked: boolean }) {
+function QuietIcon() {
   return (
-    <span
-      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${
-        checked ? 'border-gold bg-gold text-obsidian' : 'border-charcoal'
-      }`}
-    >
-      {checked && (
-        <svg width="12" height="12" viewBox="0 0 24 24" {...STROKE} strokeWidth={3}>
-          <path d="M5 12l5 5L19 7" />
-        </svg>
-      )}
-    </span>
+    <svg width="16" height="16" viewBox="0 0 24 24" {...STROKE}>
+      <path d="M11 5 6 9H2v6h4l5 4V5z" />
+      <path d="m22 9-6 6M16 9l6 6" />
+    </svg>
   );
 }

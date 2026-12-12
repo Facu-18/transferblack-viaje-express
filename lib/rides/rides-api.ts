@@ -2,6 +2,7 @@ import type { LatLng } from '@/lib/geo/lat-lng';
 import { decodePolyline } from '@/lib/rides/polyline';
 import type { Place } from '@/lib/places/places-api';
 import type { ExpressTripPreference } from '@/lib/rides/trip-preferences';
+import { vehicleImageUrl } from '@/lib/rides/vehicle-image';
 import { authorizedRequest } from '@/lib/session/express-session';
 
 /** Viajes de la web expres, siempre con la sesion expres (el backend marca `source=express_qr`). */
@@ -177,7 +178,14 @@ interface TripDetailDto {
     rating_average?: number | null;
     rating_count?: number | null;
   } | null;
-  vehicle: { plate: string | null; brand: string | null; model: string | null; color: string | null } | null;
+  vehicle: {
+    plate: string | null;
+    brand: string | null;
+    model: string | null;
+    color: string | null;
+    imageUrl?: string | null;
+    image_url?: string | null;
+  } | null;
 }
 
 export interface TripDriver {
@@ -194,6 +202,8 @@ export interface TripVehicle {
   model: string | null;
   color: string | null;
   plate: string | null;
+  /** Foto del vehiculo (URL http(s)); `null` si no hay. */
+  imageUrl: string | null;
 }
 
 export interface TripDetail {
@@ -245,6 +255,7 @@ export async function getTrip(tripId: string, signal?: AbortSignal): Promise<Tri
         model: [dto.vehicle.brand, dto.vehicle.model].filter(Boolean).join(' ') || null,
         color: dto.vehicle.color,
         plate: dto.vehicle.plate,
+        imageUrl: vehicleImageUrl(dto.vehicle),
       }
     : null;
   const vehicleSummary = vehicle ? [vehicle.model, vehicle.color, vehicle.plate].filter(Boolean).join(' · ') : '';

@@ -84,9 +84,10 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
 - Pago: efectivo (`cash`, elegido por defecto) o Mercado Pago (`account_money`); un viaje exprés no acepta otros.
-- Preferencias del viaje (`TripPreferencesPicker`, lógica en `lib/rides/trip-preferences.ts`): selección
-  múltiple con ícono para Aire acondicionado y Viajo con mascota, y una sola opción para la charla
-  (Indistinto, Me gusta charlar o Viaje en silencio). Las elegidas viajan en `preferences` del confirm; sin
+- Preferencias del viaje (`TripPreferencesPicker`, lógica en `lib/rides/trip-preferences.ts`): pastillas
+  tipo tab con ícono que se prenden y apagan de un toque: Aire acondicionado y Viajo con mascota se
+  combinan; Me gusta charlar y Viaje en silencio se excluyen (elegir una cambia la otra y tocar la elegida
+  la desmarca). Las elegidas viajan en `preferences` del confirm; sin
   ninguna, el confirm no manda el campo y queda igual que antes.
 - **Sin "Chofer mujer":** es solo para pasajeras con género Femenino y la cuenta exprés no tiene género
   cargado, así que el backend la rechaza (422 `FEMALE_DRIVER_PREFERENCE_NOT_ALLOWED`). Por lo mismo, el
@@ -143,8 +144,11 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
 - **Auto fluido:** entre ubicaciones (llegan cada ~3 s) el auto se desliza durante 3 s y gira hacia
   donde va (`useAnimatedPosition`, igual que `useAnimatedCoordinate` de la app). Un salto de más de
   1 km (GPS o reconexión) se mueve sin animar.
-- **Chofer:** nombre, ★ promedio y cantidad de **calificaciones** (`rating_count`; el backend no
-  expone la cantidad de viajes), vehículo, color y patente.
+- **Chofer y auto** (`DriverVehicleRow`, mismo diseño que la app: Figma `Trip/Driver & Vehicle` ·
+  Compacto): una fila plana sobre el panel con la foto del vehículo asignado (`vehicle.imageUrl`,
+  `image_url` por compatibilidad; solo URLs http(s), `lib/rides/vehicle-image.ts`) y el avatar del chofer
+  encima, y al lado patente, modelo · color, nombre y ★ promedio. Sin foto, o si no descarga, queda solo
+  el avatar.
 - **Chat:** `/trips/:tripId/messages` (respuestas sin sobre `{ data }`) + `chat.join` (sala
   `ride_<tripId>`, con ack). Sin ack o sin socket, polling cada 5 s.
 - **SOS / Soporte VIP:** confirmación previa y `POST /rides/:id/sos` con un `clientEventId` (reintentar
