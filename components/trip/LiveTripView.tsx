@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import type { Socket } from 'socket.io-client';
 
+import { BoardingPinCard } from '@/components/trip/BoardingPinCard';
 import { CancelTrip } from '@/components/trip/CancelTrip';
 import { ChatSheet } from '@/components/trip/ChatSheet';
 import { DriverVehicleRow } from '@/components/trip/DriverVehicleRow';
@@ -59,15 +60,6 @@ export function LiveTripView({ trip, driverLocation, eta, route, connected, sock
           target={phase === 'on_board' ? 'dropoff' : 'pickup'}
           route={route}
         />
-        {showsBoardingPin(trip.status, trip.boardingPin) && trip.boardingPin && (
-          <div className="absolute inset-x-4 top-[max(env(safe-area-inset-top),1rem)] rounded-2xl border border-gold/40 bg-obsidian/90 p-4 text-center backdrop-blur">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-gold">PIN de abordaje</p>
-            <p className="mt-1 font-mono text-3xl font-semibold tracking-[0.5em] text-platinum" aria-label={`PIN de abordaje ${trip.boardingPin.split('').join(' ')}`}>
-              {trip.boardingPin}
-            </p>
-            <p className="mt-1 text-xs text-ash">Decíselo al chofer al subir.</p>
-          </div>
-        )}
         {!connected && (
           <p className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-obsidian/90 px-3 py-1 text-xs text-ash">
             Reconectando…
@@ -80,6 +72,8 @@ export function LiveTripView({ trip, driverLocation, eta, route, connected, sock
           <h1 className="text-xl font-display font-bold text-platinum">{TITLES[phase]}</h1>
           <p className="mt-1 text-sm text-ash">{subtitle}</p>
         </div>
+
+        {showsBoardingPin(trip.status, trip.boardingPin) && trip.boardingPin && <BoardingPinCard pin={trip.boardingPin} />}
 
         {trip.driver && <DriverVehicleRow driver={trip.driver} vehicle={trip.vehicle} />}
 

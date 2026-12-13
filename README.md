@@ -135,7 +135,8 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   Con token vencido (`INVALID_TOKEN`) se renueva y reconecta. Respaldo REST cada 15 s conectado y
   8 s sin conexión, y al volver a la pestaña.
 - **Estados:** asignado y en camino, llegó, en viaje y finalizado. El **PIN de abordaje** se ve hasta
-  que empieza el viaje, y **Cancelar** se ofrece solo antes de que arranque (el backend lo permitiría
+  que empieza el viaje dentro del panel (`BoardingPinCard`, mismo diseño que la app; antes flotaba sobre el
+  mapa y lo tapaba), y **Cancelar** se ofrece solo antes de que arranque (el backend lo permitiría
   en curso con cobro parcial; desde la web no).
 - **Ruta y tiempo:** `GET /rides/:id/driver-route` (a la partida y, ya en viaje, al destino) se pide
   al cambiar de tramo, al llegar la primera ubicación y cada 30 s. La ruta por calle (`polyline` o
