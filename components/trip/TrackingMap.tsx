@@ -12,6 +12,8 @@ import type { DriverLocation } from '@/lib/realtime/trip-socket';
 interface TrackingMapProps {
   driver: DriverLocation | null;
   pickup: LatLng | null;
+  /** Paradas intermedias, en orden. */
+  stops: LatLng[];
   dropoff: LatLng | null;
   /** Hacia donde va el chofer: la partida (viene a buscarte) o el destino (viaje en curso). */
   target: 'pickup' | 'dropoff';
@@ -40,7 +42,7 @@ function car(heading: number | null): google.maps.Symbol {
 }
 
 /** Mapa del seguimiento: el auto acercandose (ubicacion por socket), la partida y el destino. */
-export function TrackingMap({ driver, pickup, dropoff, target, route }: TrackingMapProps) {
+export function TrackingMap({ driver, pickup, stops, dropoff, target, route }: TrackingMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [failed, setFailed] = useState(false);
@@ -81,15 +83,25 @@ export function TrackingMap({ driver, pickup, dropoff, target, route }: Tracking
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Partida y destino.
+  // Partida, paradas y destino.
   useEffect(() => {
     if (!map) return;
     const markers = [
       ...(pickup ? [new google.maps.Marker({ map, position: pickup, icon: dot(GOLD), title: 'Partida' })] : []),
+      ...stops.map(
+        (stop, index) =>
+          new google.maps.Marker({
+            map,
+            position: stop,
+            icon: { ...dot(GOLD), scale: 10 },
+            label: { text: String(index + 1), color: OBSIDIAN, fontSize: '11px', fontWeight: '700' },
+            title: `Parada ${index + 1}`,
+          }),
+      ),
       ...(dropoff ? [new google.maps.Marker({ map, position: dropoff, icon: dot(PLATINUM), title: 'Destino' })] : []),
     ];
     return () => markers.forEach((marker) => marker.setMap(null));
-  }, [map, pickup, dropoff]);
+  }, [map, pickup, stops, dropoff]);
 
   // La ruta que falta, por calle: se actualiza la misma linea (no se recrea en cada cuadro).
   useEffect(() => {

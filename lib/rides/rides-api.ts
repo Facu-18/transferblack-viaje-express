@@ -9,6 +9,9 @@ import { authorizedRequest } from '@/lib/session/express-session';
 
 const MAX_ADDRESS_LENGTH = 500;
 
+/** Paradas intermedias que acepta el backend (`MAX_INTERMEDIATE_STOPS`), igual que la app. */
+export const MAX_STOPS = 2;
+
 interface RoutePointDto {
   address_text: string;
   place_id: string;
@@ -60,11 +63,25 @@ export function toRoutePoint(place: Place): RoutePointDto {
   };
 }
 
+/** Cuerpo de `POST /rides/quote`. Sin paradas no se manda `stops`, como antes. */
+export function buildQuoteBody(origin: Place, stops: Place[], destination: Place) {
+  return {
+    origin: toRoutePoint(origin),
+    ...(stops.length > 0 ? { stops: stops.slice(0, MAX_STOPS).map(toRoutePoint) } : {}),
+    destination: toRoutePoint(destination),
+  };
+}
+
 /** Crea el borrador del viaje con sus tarifas. 422 `OUT_OF_COVERAGE` si la partida esta fuera de Cordoba. */
-export async function quoteRide(origin: Place, destination: Place, signal?: AbortSignal): Promise<RideQuote> {
+export async function quoteRide(
+  origin: Place,
+  stops: Place[],
+  destination: Place,
+  signal?: AbortSignal,
+): Promise<RideQuote> {
   const dto = await authorizedRequest<RideQuoteDto>('/rides/quote', {
     method: 'POST',
-    body: { origin: toRoutePoint(origin), destination: toRoutePoint(destination) },
+    body: buildQuoteBody(origin, stops, destination),
     signal,
   });
   return {
@@ -170,6 +187,8 @@ interface TripDetailDto {
   service_type?: { name: string } | null;
   complaints_url?: string | null;
   pickup: TripPointDto | null;
+  /** Paradas intermedias en orden; ausente con un backend viejo. */
+  stops?: TripPointDto[] | null;
   dropoff: TripPointDto | null;
   driver: {
     first_name: string | null;
@@ -225,6 +244,8 @@ export interface TripDetail {
   /** Formulario de "Registro de reclamos y sugerencias" (`COMPLAINTS_URL`); `null` si no hay. */
   complaintsUrl: string | null;
   pickup: (LatLng & { address: string }) | null;
+  /** Paradas intermedias en orden; vacio si el viaje es directo. */
+  stops: (LatLng & { address: string })[];
   dropoff: (LatLng & { address: string }) | null;
   driver: TripDriver | null;
   vehicle: TripVehicle | null;
@@ -274,6 +295,7 @@ export async function getTrip(tripId: string, signal?: AbortSignal): Promise<Tri
     serviceName: dto.service_type?.name ?? null,
     complaintsUrl: dto.complaints_url ?? null,
     pickup: toPoint(dto.pickup),
+    stops: (dto.stops ?? []).map((stop) => toPoint(stop)).filter((stop) => stop !== null),
     dropoff: toPoint(dto.dropoff),
     driver,
     vehicle,

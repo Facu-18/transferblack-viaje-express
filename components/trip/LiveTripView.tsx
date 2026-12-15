@@ -56,6 +56,7 @@ export function LiveTripView({ trip, driverLocation, eta, route, connected, sock
         <TrackingMap
           driver={driverLocation}
           pickup={trip.pickup}
+          stops={trip.stops}
           dropoff={trip.dropoff}
           target={phase === 'on_board' ? 'dropoff' : 'pickup'}
           route={route}

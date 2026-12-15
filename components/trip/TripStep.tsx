@@ -188,6 +188,9 @@ function TripSummary({ trip }: { trip: TripDetail }) {
   return (
     <dl className="flex flex-col gap-2 rounded-2xl surface-card p-4 text-sm">
       {trip.pickup && <SummaryRow label="Partida" value={trip.pickup.address} />}
+      {trip.stops.map((stop, index) => (
+        <SummaryRow key={index} label={`Parada ${index + 1}`} value={stop.address} />
+      ))}
       {trip.dropoff && <SummaryRow label="Destino" value={trip.dropoff.address} />}
       {trip.estimatedFare && (
         <SummaryRow

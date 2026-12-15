@@ -18,11 +18,11 @@ import { STEP_PATHS, tripPath } from '@/lib/express-flow';
 import { readPickup, savePickup } from '@/lib/pickup/pickup-storage';
 import { sessionPlacesSearcher, type Place, type SearchedPlace } from '@/lib/places/places-api';
 import { formatArs } from '@/lib/rides/money';
-import type { FareOption } from '@/lib/rides/rides-api';
+import { MAX_STOPS, type FareOption } from '@/lib/rides/rides-api';
 import type { ExpressTripPreference } from '@/lib/rides/trip-preferences';
 import { DEFAULT_PAYMENT_OPTION, PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
 import { hasSession } from '@/lib/session/express-session';
-import { readDestination, saveActiveTrip, saveDestination } from '@/lib/trip/trip-storage';
+import { readDestination, readStops, saveActiveTrip, saveDestination, saveStops } from '@/lib/trip/trip-storage';
 
 type Access = 'pending' | 'no_pickup' | 'no_session' | 'open';
 
@@ -61,12 +61,14 @@ function Loading({ label = 'Cargando…' }: { label?: string }) {
 }
 
 
-type Editing = 'origin' | 'destination' | null;
+/** Un numero es el indice de la parada que se edita; `stops.length` agrega una nueva. */
+type Editing = 'origin' | 'destination' | number | null;
 
 /** Solo se monta en el cliente: lee del almacenamiento del navegador al arrancar. */
 function TripPlanner() {
   const [origin, setOrigin] = useState<Place | null>(() => readPickup());
   const [destination, setDestination] = useState<Place | null>(() => readDestination());
+  const [stops, setStops] = useState<Place[]>(() => readStops());
   const [editing, setEditing] = useState<Editing>(() => (readDestination() ? null : 'destination'));
   const [serviceCode, setServiceCode] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentOption>(DEFAULT_PAYMENT_OPTION);
@@ -77,7 +79,7 @@ function TripPlanner() {
   const requoteRef = useRef<() => void>(() => {});
   const { confirm, confirming, error: confirmError, uncertain, clearError } = useConfirmRide(() => requoteRef.current());
   // Sin saber si el viaje quedo confirmado no se crea otro borrador: ni recotizar ni cambiar puntos.
-  const { state: quoteState, requote } = useRideQuote(origin, destination, { paused: uncertain });
+  const { state: quoteState, requote } = useRideQuote(origin, stops, destination, { paused: uncertain });
   useEffect(() => {
     requoteRef.current = requote;
   }, [requote]);
@@ -99,7 +101,12 @@ function TripPlanner() {
   function selectPlace(place: SearchedPlace) {
     const value: Place = { placeId: place.placeId, address: place.address, lat: place.lat, lng: place.lng };
     clearError();
-    if (editing === 'origin') {
+    if (typeof editing === 'number') {
+      const next = [...stops];
+      next[editing] = value;
+      setStops(next);
+      saveStops(next);
+    } else if (editing === 'origin') {
       setOrigin(value);
       savePickup(value);
     } else {
@@ -108,6 +115,18 @@ function TripPlanner() {
     }
     setEditing(null);
   }
+
+  function removeStop(index: number) {
+    clearError();
+    const next = stops.filter((_, i) => i !== index);
+    setStops(next);
+    saveStops(next);
+  }
+
+  const searchLabel =
+    typeof editing === 'number' ? `Parada ${editing + 1}` : editing === 'origin' ? 'Dirección de partida' : 'Destino';
+  const searchPlaceholder =
+    typeof editing === 'number' ? '¿Dónde parás?' : editing === 'origin' ? '¿Dónde te buscamos?' : '¿A dónde vas?';
 
   return (
     <main className="flex h-dvh flex-col bg-obsidian">
@@ -128,7 +147,7 @@ function TripPlanner() {
       </header>
 
       <section className="relative min-h-0 flex-1">
-        <RouteMap origin={origin} destination={destination} polyline={quote?.polyline ?? null} />
+        <RouteMap origin={origin} stops={stops} destination={destination} polyline={quote?.polyline ?? null} />
       </section>
 
       <section className="relative z-10 -mt-6 flex flex-col gap-4 rounded-t-3xl surface-sheet px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
@@ -139,6 +158,16 @@ function TripPlanner() {
             disabled={uncertain}
             onChange={() => setEditing('origin')}
           />
+          {stops.map((stop, index) => (
+            <PointRow
+              key={`${index}-${stop.lat},${stop.lng}`}
+              label={`Parada ${index + 1}`}
+              value={stop.address}
+              disabled={uncertain}
+              onChange={() => setEditing(index)}
+              onRemove={() => removeStop(index)}
+            />
+          ))}
           <PointRow
             label="Destino"
             value={destination?.address ?? null}
@@ -146,6 +175,17 @@ function TripPlanner() {
             disabled={uncertain}
             onChange={() => setEditing('destination')}
           />
+          {destination && stops.length < MAX_STOPS && (
+            <button
+              type="button"
+              disabled={uncertain}
+              onClick={() => setEditing(stops.length)}
+              className="flex items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-gold disabled:opacity-60"
+            >
+              <span aria-hidden="true" className="text-lg leading-none">+</span>
+              Agregar parada
+            </button>
+          )}
         </div>
 
         <FareBlock
@@ -213,8 +253,8 @@ function TripPlanner() {
         <AddressSearch
           near={origin}
           searcher={sessionPlacesSearcher}
-          label={editing === 'origin' ? 'Dirección de partida' : 'Destino'}
-          placeholder={editing === 'origin' ? '¿Dónde te buscamos?' : '¿A dónde vas?'}
+          label={searchLabel}
+          placeholder={searchPlaceholder}
           onSelect={selectPlace}
           onClose={() => setEditing(null)}
         />
@@ -229,26 +269,44 @@ function PointRow({
   placeholder,
   disabled,
   onChange,
+  onRemove,
 }: {
   label: string;
   value: string | null;
   placeholder?: string;
   disabled?: boolean;
   onChange: () => void;
+  /** Solo las paradas se pueden quitar. */
+  onRemove?: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onChange}
-      disabled={disabled}
-      className="flex items-center gap-3 px-4 py-3 text-left disabled:opacity-60"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold">{label}</span>
-        <span className={`block truncate text-sm ${value ? 'text-platinum' : 'text-ash'}`}>{value ?? placeholder}</span>
-      </span>
-      <span className="text-xs font-semibold text-gold">{value ? 'Cambiar' : 'Elegir'}</span>
-    </button>
+    <div className="flex items-center">
+      <button
+        type="button"
+        onClick={onChange}
+        disabled={disabled}
+        className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left disabled:opacity-60"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold">{label}</span>
+          <span className={`block truncate text-sm ${value ? 'text-platinum' : 'text-ash'}`}>{value ?? placeholder}</span>
+        </span>
+        <span className="text-xs font-semibold text-gold">{value ? 'Cambiar' : 'Elegir'}</span>
+      </button>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={disabled}
+          aria-label={`Quitar ${label.toLowerCase()}`}
+          className="mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ash disabled:opacity-60"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" className="stroke-current" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        </button>
+      )}
+    </div>
   );
 }
 
