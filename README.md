@@ -86,9 +86,13 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
 - Hoja del resumen: se baja tocando o arrastrando la manija (y se vuelve a abrir igual) para ver el mapa entero;
   bajada muestra destino, paradas y tarifa en una fila, y "Confirmar viaje" queda siempre a mano. Abierta ocupa
   hasta el 70 % de la pantalla y su contenido hace scroll. Las preferencias van plegadas en una fila con lo
-  elegido; al abrirlas, pastillas chicas en una fila que se desliza.
+  elegido; al abrirlas, pastillas chicas en dos columnas (una fila que se deslizaba ensanchaba la hoja en
+  mobile: un `fieldset` no se achica por debajo de su contenido).
 - Paradas: hasta 2 (`MAX_STOPS`, el mismo tope que el backend), entre partida y destino, en `stops` de
-  `POST /rides/quote` (sin paradas no se manda el campo). Se agregan, cambian y quitan desde el paso 3;
+  `POST /rides/quote` (sin paradas no se manda el campo). Con paradas, paradas y destino se reordenan
+  arrastrando la manija (`ReorderableRows`, con el dedo o el mouse; también con las flechas del teclado), como en
+  la app: la partida queda fija y el último punto pasa a ser el destino. El orden se aplica al soltar, así se
+  recotiza una sola vez. Se agregan, cambian y quitan desde el paso 3;
   cambiar una recotiza. Se guardan en `tb-express:stops` (`sessionStorage`), como el destino, y se
   muestran numeradas en el mapa, en "Buscando tu chofer", en el seguimiento y en el comprobante.
 - Pago: efectivo (`cash`, elegido por defecto) o Mercado Pago (`account_money`); un viaje exprés no acepta otros.

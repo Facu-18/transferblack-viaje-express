@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 
 import { AddressSearch } from '@/components/pickup/AddressSearch';
 import { ActiveTripGate } from '@/components/trip/ActiveTripGate';
+import { ReorderableRows } from '@/components/trip/ReorderableRows';
 import { RouteMap } from '@/components/trip/RouteMap';
 import { TripPreferencesPicker } from '@/components/trip/TripPreferencesPicker';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +23,7 @@ import { MAX_STOPS, type FareOption } from '@/lib/rides/rides-api';
 import type { ExpressTripPreference } from '@/lib/rides/trip-preferences';
 import { DEFAULT_PAYMENT_OPTION, PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
 import { hasSession } from '@/lib/session/express-session';
+import { reorderPoints } from '@/lib/trip/reorder-points';
 import { readDestination, readStops, saveActiveTrip, saveDestination, saveStops } from '@/lib/trip/trip-storage';
 
 type Access = 'pending' | 'no_pickup' | 'no_session' | 'open';
@@ -118,6 +120,17 @@ function TripPlanner() {
     setEditing(null);
   }
 
+  /** Paradas y destino forman una lista (la partida queda fija); el ultimo punto es el destino. */
+  function movePoint(from: number, to: number) {
+    if (!destination) return;
+    clearError();
+    const next = reorderPoints(stops, destination, from, to);
+    setStops(next.stops);
+    saveStops(next.stops);
+    setDestination(next.destination);
+    saveDestination(next.destination);
+  }
+
   function removeStop(index: number) {
     clearError();
     const next = stops.filter((_, i) => i !== index);
@@ -172,7 +185,7 @@ function TripPlanner() {
         )}
 
         <div
-          className={`min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-1 ${sheetOpen ? 'flex' : 'hidden'}`}
+          className={`min-h-0 min-w-0 flex-col gap-4 overflow-x-hidden overflow-y-auto overscroll-contain px-5 pb-1 ${sheetOpen ? 'flex' : 'hidden'}`}
         >
           <div className="flex flex-col divide-y divide-charcoal rounded-2xl surface-card">
             <PointRow
@@ -181,22 +194,33 @@ function TripPlanner() {
               disabled={uncertain}
               onChange={() => setEditing('origin')}
             />
-            {stops.map((stop, index) => (
-              <PointRow
-                key={`${index}-${stop.lat},${stop.lng}`}
-                label={`Parada ${index + 1}`}
-                value={stop.address}
-                disabled={uncertain}
-                onChange={() => setEditing(index)}
-                onRemove={() => removeStop(index)}
-              />
-            ))}
-            <PointRow
-              label="Destino"
-              value={destination?.address ?? null}
-              placeholder="¿A dónde vas?"
-              disabled={uncertain}
-              onChange={() => setEditing('destination')}
+            {/* Con paradas, paradas y destino se reordenan arrastrando la manija, como en la app. */}
+            <ReorderableRows
+              count={stops.length + 1}
+              enabled={destination !== null && stops.length > 0 && !uncertain}
+              labelOf={(index) => (index < stops.length ? `Parada ${index + 1}` : 'Destino')}
+              onMove={movePoint}
+              renderRow={(index, handle) =>
+                index < stops.length ? (
+                  <PointRow
+                    label={`Parada ${index + 1}`}
+                    value={stops[index]?.address ?? null}
+                    disabled={uncertain}
+                    handle={handle}
+                    onChange={() => setEditing(index)}
+                    onRemove={() => removeStop(index)}
+                  />
+                ) : (
+                  <PointRow
+                    label="Destino"
+                    value={destination?.address ?? null}
+                    placeholder="¿A dónde vas?"
+                    disabled={uncertain}
+                    handle={handle}
+                    onChange={() => setEditing('destination')}
+                  />
+                )
+              }
             />
             {destination && stops.length < MAX_STOPS && (
               <button
@@ -341,6 +365,7 @@ function PointRow({
   value,
   placeholder,
   disabled,
+  handle,
   onChange,
   onRemove,
 }: {
@@ -348,17 +373,20 @@ function PointRow({
   value: string | null;
   placeholder?: string;
   disabled?: boolean;
+  /** Manija para reordenar; solo con paradas. */
+  handle?: ReactNode;
   onChange: () => void;
   /** Solo las paradas se pueden quitar. */
   onRemove?: () => void;
 }) {
   return (
-    <div className="flex items-center">
+    <div className={`flex items-center ${handle ? 'pl-2' : ''}`}>
+      {handle}
       <button
         type="button"
         onClick={onChange}
         disabled={disabled}
-        className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3 text-left disabled:opacity-60"
+        className={`flex min-w-0 flex-1 items-center gap-3 py-3 pr-4 text-left disabled:opacity-60 ${handle ? 'pl-1' : 'pl-4'}`}
       >
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold">{label}</span>

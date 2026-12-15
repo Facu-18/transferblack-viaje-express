@@ -20,7 +20,8 @@ interface TripPreferencesPickerProps {
 
 /**
  * Preferencias del viaje expres. Cerradas ocupan una sola fila con lo elegido;
- * abiertas, pastillas chicas en una fila que se desliza. Un toque prende o
+ * abiertas, pastillas chicas en dos columnas (en mobile, una fila que se
+ * deslizaba ensanchaba toda la hoja: un `fieldset` no se achica por debajo de su contenido). Un toque prende o
  * apaga cada una. Aire y mascota se combinan; charlar y silencio se excluyen
  * (elegir una cambia la otra, y tocar la elegida la desmarca). Opcionales: sin
  * tocar nada, el confirm no cambia.
@@ -39,7 +40,7 @@ export function TripPreferencesPicker({ value, onChange }: TripPreferencesPicker
   );
 
   return (
-    <fieldset className="flex flex-col gap-2 rounded-2xl surface-card">
+    <fieldset className="flex min-w-0 flex-col gap-2 rounded-2xl surface-card">
       <legend className="sr-only">Preferencias del viaje</legend>
       <button
         type="button"
@@ -66,7 +67,7 @@ export function TripPreferencesPicker({ value, onChange }: TripPreferencesPicker
 
       {open && (
         <div className="-mt-1 flex flex-col gap-2 pb-3">
-          <div className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          <div className="grid grid-cols-2 gap-2 px-4">
             {EXPRESS_TRIP_PREFERENCES.map((option) => (
               <PreferencePill
                 key={option.code}
@@ -109,12 +110,12 @@ function PreferencePill({
       type="button"
       aria-pressed={selected}
       onClick={onPress}
-      className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition active:scale-[0.97] ${
+      className={`flex min-h-10 min-w-0 items-center gap-1.5 rounded-xl border px-3 py-1.5 text-left text-xs leading-tight font-semibold transition active:scale-[0.97] ${
         selected ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field/60 text-ash'
       }`}
     >
-      {icon}
-      {label}
+      <span className="shrink-0">{icon}</span>
+      <span className="min-w-0">{label}</span>
     </button>
   );
 }
