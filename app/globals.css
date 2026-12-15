@@ -106,3 +106,54 @@ body {
 body {
   -webkit-tap-highlight-color: transparent;
 }
+
+/* "Buscando tu chofer": ondas del radar, haz que gira y brillo de la barra. */
+@keyframes radar-wave {
+  from {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes radar-sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes search-shimmer {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.radar-wave {
+  animation: radar-wave 2.7s ease-out infinite;
+}
+
+.radar-sweep {
+  background: conic-gradient(from 0deg, rgba(223, 190, 106, 0.35), rgba(223, 190, 106, 0) 25%);
+  animation: radar-sweep 3s linear infinite;
+}
+
+.search-shimmer {
+  background-image: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: search-shimmer 1.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radar-wave,
+  .radar-sweep,
+  .search-shimmer {
+    animation: none;
+  }
+}

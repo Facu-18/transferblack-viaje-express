@@ -127,7 +127,10 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   partida o destino— y se guarda como viaje en curso hasta saberlo.
 - Lo que la web no puede cubrir sola (dos pestañas abiertas antes de confirmar, otro dispositivo)
   necesita una regla en el backend: un solo viaje vivo por pasajero.
-- "Buscando tu chofer" con cancelar (`reason_code: passenger_cancelled`); sin chofer
+- "Buscando tu chofer" (`SearchingDriver`): radar animado, tiempo buscando (recordado por pestaña en
+  `tb-express:searching-since:{tripId}`), barra de avance hasta el corte del backend
+  (`TRIP_SEARCH_TIMEOUT_MINUTES`, 10 min) y un mensaje que cambia según el tiempo; antes era un punto quieto y
+  parecía trabada. Respeta `prefers-reduced-motion`. Con cancelar (`reason_code: passenger_cancelled`); sin chofer
   (`no_driver_found`) ofrece volver a pedir. El seguimiento en vivo (socket, mapa del chofer) es
   del ticket siguiente.
 

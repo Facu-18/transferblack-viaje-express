@@ -8,6 +8,7 @@ import { Spinner } from '@/components/ui/Spinner';
 import { ArrivalView } from '@/components/arrival/ArrivalView';
 import { CancelTrip } from '@/components/trip/CancelTrip';
 import { LiveTripView } from '@/components/trip/LiveTripView';
+import { SearchingDriver } from '@/components/trip/SearchingDriver';
 import { useLiveTrip } from '@/hooks/useLiveTrip';
 import { STEP_PATHS } from '@/lib/express-flow';
 import { formatArs } from '@/lib/rides/money';
@@ -141,11 +142,8 @@ function TripBody({ trip, checkoutFailed, refundMode, onCancelled }: TripBodyPro
 
     case 'searching':
       return (
-        <Message title="Buscando tu chofer" text="Te avisamos acá en cuanto un chofer acepte el viaje.">
-          <span className="relative flex h-16 w-16 items-center justify-center self-center" aria-hidden="true">
-            <span className="absolute h-16 w-16 animate-ping rounded-full bg-gold/30" />
-            <span className="h-6 w-6 rounded-full bg-gold" />
-          </span>
+        <Message title="Buscando tu chofer" text="No cierres esta página: te mostramos el chofer apenas acepte.">
+          <SearchingDriver tripId={trip.id} />
           <TripSummary trip={trip} />
           <CancelTrip trip={trip} onCancelled={onCancelled} />
         </Message>
