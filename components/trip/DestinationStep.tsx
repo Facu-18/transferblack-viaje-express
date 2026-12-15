@@ -73,6 +73,8 @@ function TripPlanner() {
   const [serviceCode, setServiceCode] = useState<string | null>(null);
   const [payment, setPayment] = useState<PaymentOption>(DEFAULT_PAYMENT_OPTION);
   const [preferences, setPreferences] = useState<ExpressTripPreference[]>([]);
+  // La hoja se puede bajar para ver el mapa entero; el boton de confirmar queda siempre a mano.
+  const [sheetOpen, setSheetOpen] = useState(true);
 
   // `useConfirmRide` necesita `requote` y `useRideQuote` necesita saber si la confirmacion quedo
   // incierta: el requote se pasa por ref para romper la dependencia circular.
@@ -150,106 +152,133 @@ function TripPlanner() {
         <RouteMap origin={origin} stops={stops} destination={destination} polyline={quote?.polyline ?? null} />
       </section>
 
-      <section className="relative z-10 -mt-6 flex flex-col gap-4 rounded-t-3xl surface-sheet px-5 pt-6 pb-[max(env(safe-area-inset-bottom),1.25rem)]">
-        <div className="flex flex-col divide-y divide-charcoal rounded-2xl surface-card">
-          <PointRow
-            label="Partida"
-            value={origin?.address ?? null}
-            disabled={uncertain}
-            onChange={() => setEditing('origin')}
-          />
-          {stops.map((stop, index) => (
+      <section className="relative z-10 -mt-6 flex max-h-[70dvh] flex-col rounded-t-3xl surface-sheet pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+        <SheetHandle open={sheetOpen} onChange={setSheetOpen} />
+
+        {!sheetOpen && (
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            className="mx-5 flex items-center gap-3 rounded-2xl surface-card px-4 py-3 text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold">
+                {stops.length > 0 ? `Destino · ${stops.length} ${stops.length === 1 ? 'parada' : 'paradas'}` : 'Destino'}
+              </span>
+              <span className="block truncate text-sm text-platinum">{destination?.address ?? '¿A dónde vas?'}</span>
+            </span>
+            {fare && <span className="font-display text-lg font-bold text-platinum">{formatArs(fare.totalAmount)}</span>}
+          </button>
+        )}
+
+        <div
+          className={`min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain px-5 pb-1 ${sheetOpen ? 'flex' : 'hidden'}`}
+        >
+          <div className="flex flex-col divide-y divide-charcoal rounded-2xl surface-card">
             <PointRow
-              key={`${index}-${stop.lat},${stop.lng}`}
-              label={`Parada ${index + 1}`}
-              value={stop.address}
+              label="Partida"
+              value={origin?.address ?? null}
               disabled={uncertain}
-              onChange={() => setEditing(index)}
-              onRemove={() => removeStop(index)}
+              onChange={() => setEditing('origin')}
             />
-          ))}
-          <PointRow
-            label="Destino"
-            value={destination?.address ?? null}
-            placeholder="¿A dónde vas?"
-            disabled={uncertain}
-            onChange={() => setEditing('destination')}
-          />
-          {destination && stops.length < MAX_STOPS && (
-            <button
-              type="button"
+            {stops.map((stop, index) => (
+              <PointRow
+                key={`${index}-${stop.lat},${stop.lng}`}
+                label={`Parada ${index + 1}`}
+                value={stop.address}
+                disabled={uncertain}
+                onChange={() => setEditing(index)}
+                onRemove={() => removeStop(index)}
+              />
+            ))}
+            <PointRow
+              label="Destino"
+              value={destination?.address ?? null}
+              placeholder="¿A dónde vas?"
               disabled={uncertain}
-              onClick={() => setEditing(stops.length)}
-              className="flex items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-gold disabled:opacity-60"
-            >
-              <span aria-hidden="true" className="text-lg leading-none">+</span>
-              Agregar parada
-            </button>
+              onChange={() => setEditing('destination')}
+            />
+            {destination && stops.length < MAX_STOPS && (
+              <button
+                type="button"
+                disabled={uncertain}
+                onClick={() => setEditing(stops.length)}
+                className="flex items-center gap-2 px-4 py-3 text-left text-sm font-semibold text-gold disabled:opacity-60"
+              >
+                <span aria-hidden="true" className="text-lg leading-none">+</span>
+                Agregar parada
+              </button>
+            )}
+          </div>
+
+          <FareBlock
+            state={quoteState}
+            fare={fare}
+            onSelectService={setServiceCode}
+            onRetry={requote}
+            onChangeOrigin={() => setEditing('origin')}
+          />
+
+          {quote && (
+            <div className="flex gap-2" role="radiogroup" aria-label="Forma de pago">
+              {PAYMENT_OPTIONS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={payment === option.value}
+                  onClick={() => {
+                    clearError();
+                    setPayment(option.value);
+                  }}
+                  className={`min-h-12 flex-1 rounded-2xl border text-sm font-semibold transition ${
+                    payment === option.value ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {quote && (
+            <TripPreferencesPicker
+              value={preferences}
+              onChange={(next) => {
+                clearError();
+                setPreferences(next);
+              }}
+            />
+          )}
+
+          {confirmError && (
+            <p role="alert" className="text-sm text-danger">
+              {confirmError}
+            </p>
           )}
         </div>
 
-        <FareBlock
-          state={quoteState}
-          fare={fare}
-          onSelectService={setServiceCode}
-          onRetry={requote}
-          onChangeOrigin={() => setEditing('origin')}
-        />
+        <div className="flex flex-col gap-3 px-5 pt-3">
+          <Button
+            disabled={!quote || !fare || confirming}
+            onClick={() => quote && fare && void confirm(quote.tripId, fare, toPaymentType(payment), preferences)}
+          >
+            {confirming ? 'Confirmando…' : 'Confirmar viaje'}
+          </Button>
 
-        {quote && (
-          <div className="flex gap-2" role="radiogroup" aria-label="Forma de pago">
-            {PAYMENT_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                role="radio"
-                aria-checked={payment === option.value}
-                onClick={() => {
-                  clearError();
-                  setPayment(option.value);
-                }}
-                className={`min-h-12 flex-1 rounded-2xl border text-sm font-semibold transition ${
-                  payment === option.value ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {quote && (
-          <TripPreferencesPicker
-            value={preferences}
-            onChange={(next) => {
-              clearError();
-              setPreferences(next);
-            }}
-          />
-        )}
-
-        {confirmError && (
-          <p role="alert" className="text-sm text-danger">
-            {confirmError}
-          </p>
-        )}
-
-        <Button
-          disabled={!quote || !fare || confirming}
-          onClick={() => quote && fare && void confirm(quote.tripId, fare, toPaymentType(payment), preferences)}
-        >
-          {confirming ? 'Confirmando…' : 'Confirmar viaje'}
-        </Button>
-
-        <p className="text-center text-xs text-ash">
-          Tarifa según Ord. 13.549 ·{' '}
-          <a href={termsUrl()} target="_blank" rel="noopener noreferrer" className="underline">
-            Condiciones (Ley 24.240)
-          </a>
-        </p>
+          {sheetOpen && (
+            <p className="text-center text-xs text-ash">
+              Tarifa según Ord. 13.549 ·{' '}
+              <a href={termsUrl()} target="_blank" rel="noopener noreferrer" className="underline">
+                Condiciones (Ley 24.240)
+              </a>
+            </p>
+          )}
+        </div>
       </section>
 
-      {editing && (
+      {/* `editing` puede ser 0 (la primera parada): `editing && ...` dibujaba un "0" y no abria el buscador. */}
+      {editing !== null && (
         <AddressSearch
           near={origin}
           searcher={sessionPlacesSearcher}
@@ -260,6 +289,50 @@ function TripPlanner() {
         />
       )}
     </main>
+  );
+}
+
+/**
+ * Manija de la hoja: tocarla la abre o la baja; tambien se arrastra hacia
+ * abajo (bajar) o hacia arriba (abrir), como una hoja nativa del celular.
+ */
+function SheetHandle({ open, onChange }: { open: boolean; onChange: (open: boolean) => void }) {
+  const startY = useRef<number | null>(null);
+  const dragged = useRef(false);
+
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-label={open ? 'Bajar el resumen para ver el mapa' : 'Abrir el resumen del viaje'}
+      onPointerDown={(event) => {
+        startY.current = event.clientY;
+        dragged.current = false;
+        // Sin esto, al arrastrar el dedo fuera de la manija no llega el `pointerup`.
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerCancel={() => {
+        startY.current = null;
+      }}
+      onPointerUp={(event) => {
+        if (startY.current === null) return;
+        const dy = event.clientY - startY.current;
+        startY.current = null;
+        if (Math.abs(dy) < 24) return;
+        dragged.current = true;
+        onChange(dy < 0);
+      }}
+      onClick={() => {
+        if (dragged.current) {
+          dragged.current = false;
+          return;
+        }
+        onChange(!open);
+      }}
+      className="flex h-9 w-full shrink-0 touch-none items-center justify-center"
+    >
+      <span className="h-1.5 w-12 rounded-full bg-charcoal" aria-hidden="true" />
+    </button>
   );
 }
 
