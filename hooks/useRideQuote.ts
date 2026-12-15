@@ -21,27 +21,33 @@ function pointKey(place: Place | null): string {
 }
 
 /**
- * Cotiza partida y destino (`POST /rides/quote`, que crea el borrador). Cambiar
- * cualquiera de los dos recotiza; mientras tanto el estado es `quoting` y no se
+ * Cotiza partida, paradas y destino (`POST /rides/quote`, que crea el borrador).
+ * Cambiar cualquier punto recotiza; mientras tanto el estado es `quoting` y no se
  * puede confirmar. Tambien recotiza solo antes de que venza la tarifa.
  */
-export function useRideQuote(origin: Place | null, destination: Place | null, options: { paused?: boolean } = {}) {
+export function useRideQuote(
+  origin: Place | null,
+  stops: Place[],
+  destination: Place | null,
+  options: { paused?: boolean } = {},
+) {
   const paused = options.paused ?? false;
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<{ key: string; state: QuoteState } | null>(null);
-  const key = origin && destination ? `${pointKey(origin)}|${pointKey(destination)}|${attempt}` : null;
+  const stopsKey = stops.map(pointKey).join('>');
+  const key = origin && destination ? `${pointKey(origin)}|${stopsKey}|${pointKey(destination)}|${attempt}` : null;
 
   useEffect(() => {
     // En pausa no se crea ningun borrador nuevo (ver useConfirmRide: resultado incierto).
     if (!origin || !destination || !key || paused) return;
     const controller = new AbortController();
-    quoteRide(origin, destination, controller.signal)
+    quoteRide(origin, stops, destination, controller.signal)
       .then((quote) => setResult({ key, state: { status: 'ready', quote } }))
       .catch((error: unknown) => {
         if (!isAbortError(error)) setResult({ key, state: { status: 'error', error: quoteErrorState(error) } });
       });
     return () => controller.abort();
-    // `key` resume origen, destino e intento.
+    // `key` resume origen, paradas, destino e intento.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, paused]);
 

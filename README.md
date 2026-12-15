@@ -83,6 +83,10 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   servicio; la elección se recuerda por `service_type.code`. Cambiar partida o destino recotiza, y
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
+- Paradas: hasta 2 (`MAX_STOPS`, el mismo tope que el backend), entre partida y destino, en `stops` de
+  `POST /rides/quote` (sin paradas no se manda el campo). Se agregan, cambian y quitan desde el paso 3;
+  cambiar una recotiza. Se guardan en `tb-express:stops` (`sessionStorage`), como el destino, y se
+  muestran numeradas en el mapa, en "Buscando tu chofer", en el seguimiento y en el comprobante.
 - Pago: efectivo (`cash`, elegido por defecto) o Mercado Pago (`account_money`); un viaje exprés no acepta otros.
 - Preferencias del viaje (`TripPreferencesPicker`, lógica en `lib/rides/trip-preferences.ts`): pastillas
   tipo tab con ícono que se prenden y apagan de un toque: Aire acondicionado y Viajo con mascota se
@@ -123,7 +127,10 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   partida o destino— y se guarda como viaje en curso hasta saberlo.
 - Lo que la web no puede cubrir sola (dos pestañas abiertas antes de confirmar, otro dispositivo)
   necesita una regla en el backend: un solo viaje vivo por pasajero.
-- "Buscando tu chofer" con cancelar (`reason_code: passenger_cancelled`); sin chofer
+- "Buscando tu chofer" (`SearchingDriver`): radar animado, tiempo buscando (recordado por pestaña en
+  `tb-express:searching-since:{tripId}`), barra de avance hasta el corte del backend
+  (`TRIP_SEARCH_TIMEOUT_MINUTES`, 10 min) y un mensaje que cambia según el tiempo; antes era un punto quieto y
+  parecía trabada. Respeta `prefers-reduced-motion`. Con cancelar (`reason_code: passenger_cancelled`); sin chofer
   (`no_driver_found`) ofrece volver a pedir. El seguimiento en vivo (socket, mapa del chofer) es
   del ticket siguiente.
 

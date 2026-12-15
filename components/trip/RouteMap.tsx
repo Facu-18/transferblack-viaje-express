@@ -9,6 +9,8 @@ import { decodePolyline } from '@/lib/rides/polyline';
 
 interface RouteMapProps {
   origin: LatLng | null;
+  /** Paradas intermedias, en orden; se marcan con su numero. */
+  stops: LatLng[];
   destination: LatLng | null;
   /** `route.polyline` de la cotizacion; sin ella solo se marcan los puntos. */
   polyline: string | null;
@@ -30,7 +32,18 @@ function pointIcon(color: string): google.maps.Symbol {
 }
 
 /** Mapa del paso 3: partida, destino y la ruta que calculo el backend. */
-export function RouteMap({ origin, destination, polyline }: RouteMapProps) {
+/** Marcador de una parada: dorado, con su numero adentro. */
+function stopMarker(map: google.maps.Map, position: LatLng, index: number): google.maps.Marker {
+  return new google.maps.Marker({
+    map,
+    position,
+    icon: { ...pointIcon(GOLD), scale: 10 },
+    label: { text: String(index + 1), color: OBSIDIAN, fontSize: '11px', fontWeight: '700' },
+    title: `Parada ${index + 1}`,
+  });
+}
+
+export function RouteMap({ origin, stops, destination, polyline }: RouteMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [failed, setFailed] = useState(false);
@@ -74,12 +87,15 @@ export function RouteMap({ origin, destination, polyline }: RouteMapProps) {
       );
     }
     if (origin) overlays.push(new google.maps.Marker({ map, position: origin, icon: pointIcon(GOLD), title: 'Partida' }));
+    stops.forEach((stop, index) => overlays.push(stopMarker(map, stop, index)));
     if (destination) {
       overlays.push(new google.maps.Marker({ map, position: destination, icon: pointIcon(PLATINUM), title: 'Destino' }));
     }
 
     const bounds = new google.maps.LatLngBounds();
-    [...path, ...(origin ? [origin] : []), ...(destination ? [destination] : [])].forEach((point) => bounds.extend(point));
+    [...path, ...(origin ? [origin] : []), ...stops, ...(destination ? [destination] : [])].forEach((point) =>
+      bounds.extend(point),
+    );
     if (origin && destination) {
       map.fitBounds(bounds, { top: 80, bottom: 40, left: 40, right: 40 });
     } else if (origin) {
@@ -87,7 +103,7 @@ export function RouteMap({ origin, destination, polyline }: RouteMapProps) {
     }
 
     return () => overlays.forEach((overlay) => overlay.setMap(null));
-  }, [map, origin, destination, polyline]);
+  }, [map, origin, stops, destination, polyline]);
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-surface">

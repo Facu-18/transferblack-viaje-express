@@ -40,6 +40,9 @@ export function ReceiptCard({ trip }: { trip: TripDetail }) {
           <Row label="Forma de pago" value={paymentLabel(trip.paymentMethod)} />
           {trip.serviceName && <Row label="Servicio" value={trip.serviceName} />}
           {trip.pickup && <Row label="Origen" value={trip.pickup.address} />}
+          {trip.stops.map((stop, index) => (
+            <Row key={index} label={`Parada ${index + 1}`} value={stop.address} />
+          ))}
           {trip.dropoff && <Row label="Destino" value={trip.dropoff.address} />}
           {trip.driverName && <Row label="Chofer" value={trip.driverName} />}
           {trip.vehicleSummary && <Row label="Vehículo" value={trip.vehicleSummary} />}

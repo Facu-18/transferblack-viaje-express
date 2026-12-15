@@ -5,6 +5,7 @@ import type { Place } from '@/lib/places/places-api';
  * vuelta por Mercado Pago. Va en `sessionStorage`: dura lo que la pestana.
  */
 const DESTINATION_KEY = 'tb-express:destination';
+const STOPS_KEY = 'tb-express:stops';
 const ACTIVE_TRIP_KEY = 'tb-express:active-trip';
 
 function read<T>(key: string): T | null {
@@ -31,6 +32,16 @@ export function saveDestination(place: Place | null): void {
 
 export function readDestination(): Place | null {
   return read<Place>(DESTINATION_KEY);
+}
+
+/** Paradas intermedias del viaje en armado, en orden. */
+export function saveStops(stops: Place[]): void {
+  write(STOPS_KEY, stops.length > 0 ? stops : null);
+}
+
+export function readStops(): Place[] {
+  const stops = read<Place[]>(STOPS_KEY);
+  return Array.isArray(stops) ? stops : [];
 }
 
 /**
