@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   CONVERSATION_OPTIONS,
@@ -19,47 +19,76 @@ interface TripPreferencesPickerProps {
 }
 
 /**
- * Preferencias del viaje expres como pastillas tipo tab: un toque prende o
+ * Preferencias del viaje expres. Cerradas ocupan una sola fila con lo elegido;
+ * abiertas, pastillas chicas en una fila que se desliza. Un toque prende o
  * apaga cada una. Aire y mascota se combinan; charlar y silencio se excluyen
  * (elegir una cambia la otra, y tocar la elegida la desmarca). Opcionales: sin
  * tocar nada, el confirm no cambia.
  */
 export function TripPreferencesPicker({ value, onChange }: TripPreferencesPickerProps) {
   const conversation = conversationOf(value);
-  const count = value.length;
+  const [open, setOpen] = useState(false);
+  const summary = [
+    ...EXPRESS_TRIP_PREFERENCES.filter((option) => value.includes(option.code)).map((option) => option.label),
+    ...CONVERSATION_OPTIONS.filter((option) => option.value !== 'any' && option.value === conversation).map(
+      (option) => option.label,
+    ),
+  ].join(' · ');
   const conversationChoices = CONVERSATION_OPTIONS.filter(
     (option): option is { value: Conversation; label: string } => option.value !== 'any',
   );
 
   return (
-    <fieldset className="flex flex-col gap-3">
+    <fieldset className="flex flex-col gap-2 rounded-2xl surface-card">
       <legend className="sr-only">Preferencias del viaje</legend>
-      <div className="flex items-baseline justify-between gap-2">
-        <p className="text-sm font-semibold text-platinum">Preferencias del viaje</p>
-        <p className="text-xs text-ash">{count > 0 ? `${count} elegida${count > 1 ? 's' : ''}` : 'Opcional'}</p>
-      </div>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="flex min-h-12 items-center gap-3 px-4 py-2 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-semibold uppercase tracking-widest text-gold">Preferencias</span>
+          <span className={`block truncate text-sm ${summary ? 'text-platinum' : 'text-ash'}`}>
+            {summary || 'Opcional: aire, mascota, charla'}
+          </span>
+        </span>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          className={`text-gold transition-transform ${open ? 'rotate-180' : ''}`}
+          {...STROKE}
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
 
-      <div className="flex flex-wrap gap-2">
-        {EXPRESS_TRIP_PREFERENCES.map((option) => (
-          <PreferencePill
-            key={option.code}
-            label={option.label}
-            icon={<ToggleIcon code={option.code} />}
-            selected={value.includes(option.code)}
-            onPress={() => onChange(toggleTripPreference(value, option.code))}
-          />
-        ))}
-        {conversationChoices.map((option) => (
-          <PreferencePill
-            key={option.value}
-            label={option.label}
-            icon={option.value === 'quiet' ? <QuietIcon /> : <ChatIcon />}
-            selected={conversation === option.value}
-            onPress={() => onChange(withConversation(value, conversation === option.value ? 'any' : option.value))}
-          />
-        ))}
-      </div>
-      <p className="text-xs text-ash">Tu chofer las ve antes de salir a buscarte.</p>
+      {open && (
+        <div className="-mt-1 flex flex-col gap-2 pb-3">
+          <div className="flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+            {EXPRESS_TRIP_PREFERENCES.map((option) => (
+              <PreferencePill
+                key={option.code}
+                label={option.label}
+                icon={<ToggleIcon code={option.code} />}
+                selected={value.includes(option.code)}
+                onPress={() => onChange(toggleTripPreference(value, option.code))}
+              />
+            ))}
+            {conversationChoices.map((option) => (
+              <PreferencePill
+                key={option.value}
+                label={option.label}
+                icon={option.value === 'quiet' ? <QuietIcon /> : <ChatIcon />}
+                selected={conversation === option.value}
+                onPress={() => onChange(withConversation(value, conversation === option.value ? 'any' : option.value))}
+              />
+            ))}
+          </div>
+          <p className="px-4 text-xs text-ash">Tu chofer las ve antes de salir a buscarte.</p>
+        </div>
+      )}
     </fieldset>
   );
 }
@@ -80,7 +109,7 @@ function PreferencePill({
       type="button"
       aria-pressed={selected}
       onClick={onPress}
-      className={`flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition active:scale-[0.97] ${
+      className={`flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-xs font-semibold transition active:scale-[0.97] ${
         selected ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field/60 text-ash'
       }`}
     >
