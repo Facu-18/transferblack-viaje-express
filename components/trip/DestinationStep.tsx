@@ -162,7 +162,7 @@ function TripPlanner() {
       </header>
 
       <section className="relative min-h-0 flex-1">
-        <RouteMap origin={origin} stops={stops} destination={destination} polyline={quote?.polyline ?? null} />
+        <RouteMap origin={origin} stops={stops} destination={destination} polyline={fare?.polyline ?? quote?.polyline ?? null} />
       </section>
 
       <section className="relative z-10 -mt-6 flex max-h-[70dvh] flex-col rounded-t-3xl surface-sheet pb-[max(env(safe-area-inset-bottom),1.25rem)]">
@@ -450,37 +450,73 @@ function FareBlock({ state, fare, onSelectService, onRetry, onChangeOrigin }: Fa
       const { quote } = state;
       return (
         <div className="flex flex-col gap-3">
-          {quote.fares.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto" role="radiogroup" aria-label="Tipo de servicio">
-              {quote.fares.map((option) => (
-                <button
-                  key={option.serviceCode}
-                  type="button"
-                  role="radio"
-                  aria-checked={fare?.serviceCode === option.serviceCode}
-                  onClick={() => onSelectService(option.serviceCode)}
-                  className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold ${
-                    fare?.serviceCode === option.serviceCode ? 'border-gold bg-gold/15 text-gold' : 'border-charcoal bg-field text-ash'
-                  }`}
-                >
-                  {option.serviceName}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="flex items-end justify-between">
-            <div>
-              <p className="text-xs text-ash">Tarifa estimada</p>
-              <p className="font-display text-2xl font-bold text-platinum">{fare ? formatArs(fare.totalAmount) : '—'}</p>
-            </div>
-            <p className="text-xs text-ash">
-              {quote.distanceKm.toFixed(1).replace('.', ',')} km · {Math.round(quote.durationMinutes)} min
-            </p>
+          <p className="field-label">{quote.fares.length > 1 ? 'Elegí tu tarifa' : 'Tarifa estimada'}</p>
+          <div className="flex flex-col gap-2.5" role="radiogroup" aria-label="Tarifa">
+            {quote.fares.map((option) => (
+              <FareCard
+                key={option.serviceCode}
+                option={option}
+                selected={fare?.serviceCode === option.serviceCode}
+                onSelect={() => onSelectService(option.serviceCode)}
+              />
+            ))}
           </div>
         </div>
       );
     }
   }
+}
+
+const kmFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
+
+/**
+ * Tarifa como en la app: la elegida en dorado, la otra en la superficie oscura.
+ * Las dos usan el mismo auto; cambia el recorrido, por eso cada una dice en
+ * cuanto llega al destino y cuantos km tiene su ruta.
+ */
+function FareCard({ option, selected, onSelect }: { option: FareOption; selected: boolean; onSelect: () => void }) {
+  const minutes = Math.round(option.durationMinutes);
+  const km = `${kmFormatter.format(option.distanceKm)} km`;
+  const text = selected ? 'text-obsidian' : 'text-platinum';
+  const muted = selected ? 'text-obsidian/75' : 'text-ash';
+
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      aria-label={`${option.serviceName}, ${formatArs(option.totalAmount)}, llegás al destino en ${minutes} minutos, ${km}`}
+      onClick={onSelect}
+      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition-[transform,box-shadow] duration-200 active:scale-[0.98] ${
+        selected ? 'electrum' : 'surface-card'
+      }`}
+    >
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className={`flex items-center gap-2 font-display text-lg font-bold ${text}`}>
+          <span
+            aria-hidden="true"
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+              selected ? 'border-obsidian' : 'border-ash'
+            }`}
+          >
+            {selected && <span className="h-1.5 w-1.5 rounded-full bg-obsidian" />}
+          </span>
+          <span className="truncate">{option.serviceName}</span>
+        </span>
+        <span className={`flex items-center gap-1.5 text-sm font-semibold ${text}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" className="stroke-current" strokeWidth="2.25" />
+            <path d="M12 7v5l3 2" className="stroke-current" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Llegás al destino en {minutes} min
+        </span>
+      </span>
+      <span className="flex shrink-0 flex-col items-end gap-1">
+        <span className={`font-display text-xl font-bold ${text}`}>{formatArs(option.totalAmount)}</span>
+        <span className={`text-xs font-semibold ${muted}`}>{km}</span>
+      </span>
+    </button>
+  );
 }
 
 function QuoteRateLimited({ seconds, onRetry }: { seconds: number; onRetry: () => void }) {

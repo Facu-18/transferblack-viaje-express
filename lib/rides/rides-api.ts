@@ -19,12 +19,21 @@ interface RoutePointDto {
   longitude: number;
 }
 
-interface RideQuoteDto {
+interface RideQuoteRouteDto {
+  distance_km: number;
+  duration_minutes: number;
+  polyline: string;
+}
+
+export interface RideQuoteDto {
   draft: { id: string; status: string; expires_at: string };
-  route: { distance_km: number; duration_minutes: number; polyline: string };
+  /** La ruta mas rapida (la de Prioridad). */
+  route: RideQuoteRouteDto;
   quotes: {
     id: string;
     service_type: { code: string; name: string };
+    /** Ruta de esta tarifa (Estandar va por la de menos km). Ausente en un backend anterior. */
+    route?: RideQuoteRouteDto;
     pricing: { total_amount: string };
     currency: string;
     expires_at: string;
@@ -39,6 +48,10 @@ export interface FareOption {
   serviceCode: string;
   serviceName: string;
   totalAmount: string;
+  /** Ruta de esta tarifa: cada una muestra en cuanto llega y el mapa dibuja la elegida. */
+  distanceKm: number;
+  durationMinutes: number;
+  polyline: string;
 }
 
 export interface RideQuote {
@@ -84,18 +97,29 @@ export async function quoteRide(
     body: buildQuoteBody(origin, stops, destination),
     signal,
   });
+  return toRideQuote(dto);
+}
+
+/** Respuesta de `POST /rides/quote` a lo que usa la web. */
+export function toRideQuote(dto: RideQuoteDto): RideQuote {
   return {
     tripId: dto.draft.id,
     expiresAt: dto.draft.expires_at,
     distanceKm: dto.route.distance_km,
     durationMinutes: dto.route.duration_minutes,
     polyline: dto.route.polyline,
-    fares: dto.quotes.map((quote) => ({
-      id: quote.id,
-      serviceCode: quote.service_type.code,
-      serviceName: quote.service_type.name,
-      totalAmount: quote.total_with_debt || quote.pricing.total_amount,
-    })),
+    fares: dto.quotes.map((quote) => {
+      const route = quote.route ?? dto.route;
+      return {
+        id: quote.id,
+        serviceCode: quote.service_type.code,
+        serviceName: quote.service_type.name,
+        totalAmount: quote.total_with_debt || quote.pricing.total_amount,
+        distanceKm: route.distance_km,
+        durationMinutes: route.duration_minutes,
+        polyline: route.polyline,
+      };
+    }),
   };
 }
 
