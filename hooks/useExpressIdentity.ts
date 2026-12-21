@@ -13,7 +13,8 @@ import { emptyPin, isPinComplete } from '@/lib/identity/pin';
  * Minimo entre dos envios al mismo numero (`PHONE_OTP_RESEND_COOLDOWN_SECONDS`
  * del backend, 60 por defecto). Si el backend pide mas, manda su 429.
  */
-const RESEND_COOLDOWN_MS = 60_000;
+export const RESEND_COOLDOWN_SECONDS = 60;
+const RESEND_COOLDOWN_MS = RESEND_COOLDOWN_SECONDS * 1000;
 
 type FieldErrors = Partial<Record<'name' | 'phone' | 'code' | 'form', string>>;
 

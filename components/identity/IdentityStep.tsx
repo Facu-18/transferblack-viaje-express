@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useSyncExternalStore, type FormEvent } from 'react';
 
+import { OtpDeliveryNotice } from '@/components/identity/OtpDeliveryNotice';
 import { PhoneField } from '@/components/identity/PhoneField';
 import { PinInput } from '@/components/identity/PinInput';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
-import { useExpressIdentity } from '@/hooks/useExpressIdentity';
+import { RESEND_COOLDOWN_SECONDS, useExpressIdentity } from '@/hooks/useExpressIdentity';
 import { privacyUrl, termsUrl } from '@/lib/config';
 import { STEP_PATHS } from '@/lib/express-flow';
 import { channelLabel } from '@/lib/identity/express-identity-api';
@@ -121,6 +122,15 @@ export function IdentityStep() {
                 Cambiar
               </button>
             </div>
+            {/* Hasta que empieza a escribirlo: despues ya llego. */}
+            {identity.pin.every((digit) => digit === '') && (
+              <OtpDeliveryNotice
+                channel={channelLabel(sent.channel)}
+                remainingSeconds={identity.resendSeconds}
+                totalSeconds={RESEND_COOLDOWN_SECONDS}
+                sending={identity.sending}
+              />
+            )}
             <PinInput
               value={identity.pin}
               onChange={identity.setPin}
