@@ -25,6 +25,20 @@ interface RideQuoteRouteDto {
   polyline: string;
 }
 
+export type TollsStatus = 'none' | 'known' | 'unknown';
+
+/** Desglose de la tarifa, tal como lo manda el backend. `total` ya incluye el peaje. */
+export interface FareBreakdown {
+  base: string;
+  distance: string;
+  time: string;
+  discount: string;
+  fees: string;
+  /** Ausente en un backend anterior. */
+  tolls?: string;
+  total: string;
+}
+
 export interface RideQuoteDto {
   draft: { id: string; status: string; expires_at: string };
   /** La ruta mas rapida (la de Prioridad). */
@@ -34,7 +48,13 @@ export interface RideQuoteDto {
     service_type: { code: string; name: string };
     /** Ruta de esta tarifa (Estandar va por la de menos km). Ausente en un backend anterior. */
     route?: RideQuoteRouteDto;
-    pricing: { total_amount: string };
+    pricing: {
+      total_amount: string;
+      /** Peaje de la ruta de esta tarifa; ya incluido en `total_amount`. Ausente en un backend anterior. */
+      tolls_amount?: string;
+      /** `unknown`: la ruta pasa por un peaje sin precio conocido, que no esta en el total. */
+      tolls_status?: TollsStatus;
+    };
     currency: string;
     expires_at: string;
     total_with_debt: string;
@@ -48,6 +68,9 @@ export interface FareOption {
   serviceCode: string;
   serviceName: string;
   totalAmount: string;
+  /** Peaje de la ruta de esta tarifa, ya incluido en `totalAmount`: nunca se suma. */
+  tollsAmount: string;
+  tollsStatus: TollsStatus;
   /** Ruta de esta tarifa: cada una muestra en cuanto llega y el mapa dibuja la elegida. */
   distanceKm: number;
   durationMinutes: number;
@@ -115,6 +138,8 @@ export function toRideQuote(dto: RideQuoteDto): RideQuote {
         serviceCode: quote.service_type.code,
         serviceName: quote.service_type.name,
         totalAmount: quote.total_with_debt || quote.pricing.total_amount,
+        tollsAmount: quote.pricing.tolls_amount ?? '0',
+        tollsStatus: quote.pricing.tolls_status ?? 'none',
         distanceKm: route.distance_km,
         durationMinutes: route.duration_minutes,
         polyline: route.polyline,
@@ -200,14 +225,7 @@ interface TripDetailDto {
   final_fare?: string | null;
   finished_at?: string | null;
   rating?: { rating: number; created_at: string } | null;
-  fare_breakdown?: {
-    base: string;
-    distance: string;
-    time: string;
-    discount: string;
-    fees: string;
-    total: string;
-  } | null;
+  fare_breakdown?: FareBreakdown | null;
   service_type?: { name: string } | null;
   complaints_url?: string | null;
   pickup: TripPointDto | null;
@@ -263,7 +281,7 @@ export interface TripDetail {
   finishedAt: string | null;
   /** Estrellas que dejo el pasajero; `null` mientras no califico. */
   rating: number | null;
-  fareBreakdown: { base: string; distance: string; time: string; discount: string; fees: string; total: string } | null;
+  fareBreakdown: FareBreakdown | null;
   serviceName: string | null;
   /** Formulario de "Registro de reclamos y sugerencias" (`COMPLAINTS_URL`); `null` si no hay. */
   complaintsUrl: string | null;

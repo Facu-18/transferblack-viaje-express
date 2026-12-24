@@ -20,6 +20,7 @@ import { readPickup, savePickup } from '@/lib/pickup/pickup-storage';
 import { sessionPlacesSearcher, type Place, type SearchedPlace } from '@/lib/places/places-api';
 import { formatArs } from '@/lib/rides/money';
 import { MAX_STOPS, type FareOption } from '@/lib/rides/rides-api';
+import { tollIncludedLabel, tollWarning } from '@/lib/rides/tolls';
 import type { ExpressTripPreference } from '@/lib/rides/trip-preferences';
 import { DEFAULT_PAYMENT_OPTION, PAYMENT_OPTIONS, toPaymentType, type PaymentOption } from '@/lib/rides/payment-options';
 import { hasSession } from '@/lib/session/express-session';
@@ -102,6 +103,10 @@ function TripPlanner() {
   // La eleccion se recuerda por codigo de servicio: los ids cambian en cada cotizacion.
   const fare: FareOption | null = quote ? (quote.fares.find((f) => f.serviceCode === serviceCode) ?? quote.fares[0] ?? null) : null;
 
+  // El peaje depende de la ruta: se avisa el de la tarifa elegida.
+  const tollIncluded = fare ? tollIncludedLabel(fare.tollsAmount) : null;
+  const tollNotice = fare ? tollWarning(fare.tollsStatus) : null;
+
   function selectPlace(place: SearchedPlace) {
     const value: Place = { placeId: place.placeId, address: place.address, lat: place.lat, lng: place.lng };
     clearError();
@@ -180,7 +185,12 @@ function TripPlanner() {
               </span>
               <span className="block truncate text-sm text-platinum">{destination?.address ?? '¿A dónde vas?'}</span>
             </span>
-            {fare && <span className="font-display text-lg font-bold text-platinum">{formatArs(fare.totalAmount)}</span>}
+            {fare && (
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="font-display text-lg font-bold text-platinum">{formatArs(fare.totalAmount)}</span>
+                {tollIncluded && <span className="text-xs text-ash">{tollIncluded}</span>}
+              </span>
+            )}
           </button>
         )}
 
@@ -283,6 +293,12 @@ function TripPlanner() {
         </div>
 
         <div className="flex flex-col gap-3 px-5 pt-3">
+          {/* Fuera del scroll: se ve antes de confirmar aunque la hoja este baja. */}
+          {tollNotice && (
+            <p role="status" className="rounded-2xl border border-gold/30 bg-gold/10 px-4 py-2.5 text-sm text-platinum">
+              {tollNotice}
+            </p>
+          )}
           <Button
             disabled={!quote || !fare || confirming}
             onClick={() => quote && fare && void confirm(quote.tripId, fare, toPaymentType(payment), preferences)}
@@ -472,12 +488,13 @@ const kmFormatter = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 })
 /**
  * Tarifa como en la app: la elegida en dorado, la otra en la superficie oscura.
  * Las dos usan el mismo auto; cambia el recorrido, por eso cada una dice en
- * cuanto llega al destino y cuantos km tiene su ruta.
+ * cuanto llega al destino, cuantos km tiene su ruta y el peaje que ya incluye.
  */
 function FareCard({ option, selected, onSelect }: { option: FareOption; selected: boolean; onSelect: () => void }) {
   const minutes = Math.round(option.durationMinutes);
   const km = `${kmFormatter.format(option.distanceKm)} km`;
   const text = selected ? 'text-obsidian' : 'text-platinum';
+  const tolls = tollIncludedLabel(option.tollsAmount);
   const muted = selected ? 'text-obsidian/75' : 'text-ash';
 
   return (
@@ -485,36 +502,39 @@ function FareCard({ option, selected, onSelect }: { option: FareOption; selected
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-label={`${option.serviceName}, ${formatArs(option.totalAmount)}, llegás al destino en ${minutes} minutos, ${km}`}
+      aria-label={`${option.serviceName}, ${formatArs(option.totalAmount)}, llegás al destino en ${minutes} minutos, ${km}${tolls ? `, ${tolls}` : ''}`}
       onClick={onSelect}
-      className={`flex w-full items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition-[transform,box-shadow] duration-200 active:scale-[0.98] ${
+      className={`flex w-full flex-col gap-1.5 rounded-2xl px-4 py-3.5 text-left transition-[transform,box-shadow] duration-200 active:scale-[0.98] ${
         selected ? 'electrum' : 'surface-card'
       }`}
     >
-      <span className="flex min-w-0 flex-col gap-1">
-        <span className={`flex items-center gap-2 font-display text-lg font-bold ${text}`}>
-          <span
-            aria-hidden="true"
-            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-              selected ? 'border-obsidian' : 'border-ash'
-            }`}
-          >
-            {selected && <span className="h-1.5 w-1.5 rounded-full bg-obsidian" />}
+      <span className="flex w-full items-center justify-between gap-3">
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className={`flex items-center gap-2 font-display text-lg font-bold ${text}`}>
+            <span
+              aria-hidden="true"
+              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                selected ? 'border-obsidian' : 'border-ash'
+              }`}
+            >
+              {selected && <span className="h-1.5 w-1.5 rounded-full bg-obsidian" />}
+            </span>
+            <span className="truncate">{option.serviceName}</span>
           </span>
-          <span className="truncate">{option.serviceName}</span>
+          <span className={`flex items-center gap-1.5 text-sm font-semibold ${text}`}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" className="stroke-current" strokeWidth="2.25" />
+              <path d="M12 7v5l3 2" className="stroke-current" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            Llegás al destino en {minutes} min
+          </span>
         </span>
-        <span className={`flex items-center gap-1.5 text-sm font-semibold ${text}`}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" className="stroke-current" strokeWidth="2.25" />
-            <path d="M12 7v5l3 2" className="stroke-current" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          Llegás al destino en {minutes} min
+        <span className="flex shrink-0 flex-col items-end gap-1">
+          <span className={`font-display text-xl font-bold ${text}`}>{formatArs(option.totalAmount)}</span>
+          <span className={`text-xs font-semibold ${muted}`}>{km}</span>
         </span>
       </span>
-      <span className="flex shrink-0 flex-col items-end gap-1">
-        <span className={`font-display text-xl font-bold ${text}`}>{formatArs(option.totalAmount)}</span>
-        <span className={`text-xs font-semibold ${muted}`}>{km}</span>
-      </span>
+      {tolls && <span className={`self-end text-xs font-semibold ${muted}`}>{tolls}</span>}
     </button>
   );
 }
