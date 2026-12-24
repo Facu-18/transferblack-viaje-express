@@ -509,32 +509,44 @@ function FareCard({ option, selected, onSelect }: { option: FareOption; selected
       }`}
     >
       <span className="flex w-full items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-col gap-1">
-          <span className={`flex items-center gap-2 font-display text-lg font-bold ${text}`}>
-            <span
-              aria-hidden="true"
-              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
-                selected ? 'border-obsidian' : 'border-ash'
-              }`}
-            >
-              {selected && <span className="h-1.5 w-1.5 rounded-full bg-obsidian" />}
-            </span>
-            <span className="truncate">{option.serviceName}</span>
+        <span className={`flex min-w-0 items-center gap-2 font-display text-lg font-bold ${text}`}>
+          <span
+            aria-hidden="true"
+            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+              selected ? 'border-obsidian' : 'border-ash'
+            }`}
+          >
+            {selected && <span className="h-1.5 w-1.5 rounded-full bg-obsidian" />}
           </span>
-          <span className={`flex items-center gap-1.5 text-sm font-semibold ${text}`}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" className="stroke-current" strokeWidth="2.25" />
-              <path d="M12 7v5l3 2" className="stroke-current" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            Llegás al destino en {minutes} min
-          </span>
+          <span className="truncate">{option.serviceName}</span>
         </span>
-        <span className="flex shrink-0 flex-col items-end gap-1">
-          <span className={`font-display text-xl font-bold ${text}`}>{formatArs(option.totalAmount)}</span>
-          <span className={`text-xs font-semibold ${muted}`}>{km}</span>
-        </span>
+        <span className={`shrink-0 font-display text-xl font-bold ${text}`}>{formatArs(option.totalAmount)}</span>
       </span>
-      {tolls && <span className={`self-end text-xs font-semibold ${muted}`}>{tolls}</span>}
+      {tolls && (
+        <span className={`flex items-center gap-1.5 text-xs font-semibold ${text}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+            <circle cx="8" cy="8" r="6" className="stroke-current" strokeWidth="2.25" />
+            <path
+              d="M18.09 10.37A6 6 0 1 1 10.34 18M7 6h1v4m8.71 3.88.7.71-2.82 2.82"
+              className="stroke-current"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {tolls}
+        </span>
+      )}
+      <span className="flex w-full items-center justify-between gap-3">
+        <span className={`flex min-w-0 items-center gap-1.5 text-sm font-semibold ${text}`}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+            <circle cx="12" cy="12" r="9" className="stroke-current" strokeWidth="2.25" />
+            <path d="M12 7v5l3 2" className="stroke-current" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          Llegás al destino en {minutes} min
+        </span>
+        <span className={`shrink-0 text-xs font-semibold ${muted}`}>{km}</span>
+      </span>
     </button>
   );
 }
