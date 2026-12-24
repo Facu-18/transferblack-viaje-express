@@ -9,7 +9,7 @@ import { PhoneField } from '@/components/identity/PhoneField';
 import { PinInput } from '@/components/identity/PinInput';
 import { Button } from '@/components/ui/Button';
 import { Spinner } from '@/components/ui/Spinner';
-import { RESEND_COOLDOWN_SECONDS, useExpressIdentity } from '@/hooks/useExpressIdentity';
+import { useExpressIdentity } from '@/hooks/useExpressIdentity';
 import { privacyUrl, termsUrl } from '@/lib/config';
 import { STEP_PATHS } from '@/lib/express-flow';
 import { channelLabel } from '@/lib/identity/express-identity-api';
@@ -124,12 +124,7 @@ export function IdentityStep() {
             </div>
             {/* Hasta que empieza a escribirlo: despues ya llego. */}
             {identity.pin.every((digit) => digit === '') && (
-              <OtpDeliveryNotice
-                channel={channelLabel(sent.channel)}
-                remainingSeconds={identity.resendSeconds}
-                totalSeconds={RESEND_COOLDOWN_SECONDS}
-                sending={identity.sending}
-              />
+              <OtpDeliveryNotice channel={channelLabel(sent.channel)} />
             )}
             <PinInput
               value={identity.pin}
