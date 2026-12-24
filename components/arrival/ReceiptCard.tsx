@@ -6,12 +6,12 @@ import { formatTripDate } from '@/lib/arrival/receipt';
 import { formatArs } from '@/lib/rides/money';
 import { paymentLabel } from '@/lib/rides/payment-options';
 import type { TripDetail } from '@/lib/rides/rides-api';
+import { fareBreakdownRows } from '@/lib/rides/tolls';
 
 /** Recibo del viaje: total y forma de pago, con el detalle al tocar "Ver". */
 export function ReceiptCard({ trip }: { trip: TripDetail }) {
   const [open, setOpen] = useState(false);
   const total = trip.finalFare ?? trip.estimatedFare;
-  const breakdown = trip.fareBreakdown;
 
   return (
     <div className="rounded-2xl surface-card p-4">
@@ -27,15 +27,9 @@ export function ReceiptCard({ trip }: { trip: TripDetail }) {
 
       {open && (
         <dl className="mt-4 flex flex-col gap-2 border-t border-charcoal pt-4 text-sm">
-          {breakdown && (
-            <>
-              <Row label="Tarifa base" value={formatArs(breakdown.base)} />
-              <Row label="Distancia" value={formatArs(breakdown.distance)} />
-              <Row label="Tiempo" value={formatArs(breakdown.time)} />
-              {Number(breakdown.discount) > 0 && <Row label="Descuento" value={`- ${formatArs(breakdown.discount)}`} />}
-              {Number(breakdown.fees) > 0 && <Row label="Cargos" value={formatArs(breakdown.fees)} />}
-            </>
-          )}
+          {fareBreakdownRows(trip.fareBreakdown).map((row) => (
+            <Row key={row.label} label={row.label} value={row.value} />
+          ))}
           {total && <Row label="Total" value={formatArs(total)} strong />}
           <Row label="Forma de pago" value={paymentLabel(trip.paymentMethod)} />
           {trip.serviceName && <Row label="Servicio" value={trip.serviceName} />}

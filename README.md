@@ -83,6 +83,9 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   servicio; la elección se recuerda por `service_type.code`. Cambiar partida o destino recotiza, y
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
+- Peaje: cada tarifa trae el de su ruta (`pricing.tolls_amount`, `tolls_status`) y muestra "Ya sumado al total · Peajes: $X". El
+  total ya lo incluye: nunca se suma. Con `tolls_status: 'unknown'` se avisa, arriba del botón de confirmar, que puede
+  haber un peaje fuera del precio (`lib/rides/tolls.ts`).
 - Hoja del resumen: se baja tocando o arrastrando la manija (y se vuelve a abrir igual) para ver el mapa entero;
   bajada muestra destino, paradas y tarifa en una fila, y "Confirmar viaje" queda siempre a mano. Abierta ocupa
   hasta el 70 % de la pantalla y su contenido hace scroll. Las preferencias van plegadas en una fila con lo
@@ -180,7 +183,7 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
 - **Calificación:** 1 a 5 estrellas con comentario opcional (`POST /rides/:id/ratings`). No se pide
   si el detalle ya trae `rating`; un `RATING_ALREADY_EXISTS` se da por hecho.
 - **Recibo:** total (`final_fare`, o la estimada) y forma de pago; "Ver" abre el desglose
-  (`fare_breakdown`), servicio, origen, destino, chofer, vehículo y fecha, con "Comprobante no válido
+  (`fare_breakdown`, con el peaje si lo hay), servicio, origen, destino, chofer, vehículo y fecha, con "Comprobante no válido
   como factura".
 - **Reclamos y sugerencias:** si el backend tiene `COMPLAINTS_URL` (`complaints_url` del detalle) abre
   ese formulario; si no, se cargan acá y van por `POST /rides/:id/feedback` (hasta 5 por viaje).
