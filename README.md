@@ -83,7 +83,7 @@ de `globals.css` replican los componentes de la app con los mismos degradados (`
   servicio; la elección se recuerda por `service_type.code`. Cambiar partida o destino recotiza, y
   también se recotiza solo antes de que venza (`expires_at`). Mientras recotiza no se puede confirmar.
   Una dirección del GPS sin `place_id` viaja como `coords:lat,lng`, igual que la app.
-- Peaje: cada tarifa trae el de su ruta (`pricing.tolls_amount`, `tolls_status`) y muestra "Incluye $X de peaje". El
+- Peaje: cada tarifa trae el de su ruta (`pricing.tolls_amount`, `tolls_status`) y muestra "Ya sumado al total · Peajes: $X". El
   total ya lo incluye: nunca se suma. Con `tolls_status: 'unknown'` se avisa, arriba del botón de confirmar, que puede
   haber un peaje fuera del precio (`lib/rides/tolls.ts`).
 - Hoja del resumen: se baja tocando o arrastrando la manija (y se vuelve a abrir igual) para ver el mapa entero;

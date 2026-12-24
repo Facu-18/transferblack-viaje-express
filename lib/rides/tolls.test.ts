@@ -28,7 +28,7 @@ describe('peaje en la cotizacion', () => {
   it('conocido: avisa que esta incluido y no duplica el total', () => {
     const [fare] = fares({ total_amount: '21500.00', tolls_amount: '1500.00', tolls_status: 'known' });
 
-    expect(plain(tollIncludedLabel(fare.tollsAmount))).toBe('Incluye $ 1.500 de peaje');
+    expect(plain(tollIncludedLabel(fare.tollsAmount))).toBe('Ya sumado al total · Peajes: $ 1.500');
     expect(tollWarning(fare.tollsStatus)).toBeNull();
     expect(fare.totalAmount).toBe('21500.00');
   });
